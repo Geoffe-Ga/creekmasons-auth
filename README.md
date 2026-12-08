@@ -83,3 +83,9 @@ and `PILOT_IRON_CLIENT_ID` ending in `/oauth/clients/iron-openclaw.json`. Use a
 different `CREEKMASONS_IRON_SERVICE_KEY`, shared only with the private Iron
 service. Both invite flows use the same account and store. Grants, connections,
 scopes and revocation remain product-specific.
+
+The workshop beta configures the same canonical URL in the product service and
+account service for each product. Use
+`https://geoffe-gallinger.com/workshop/iron-goblin/mcp` or
+`https://geoffe-gallinger.com/workshop/macro-goblin/mcp` as appropriate.
+Send testers to the product page or `/account/pilot` before connecting.

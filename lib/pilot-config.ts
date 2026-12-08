@@ -34,7 +34,8 @@ export function pilotConfig(product: PilotProduct) {
   const clientId = process.env[`PILOT_${name}_CLIENT_ID`];
   const serviceKey = process.env[`CREEKMASONS_${name}_SERVICE_KEY`];
   if (!path || !recipientKey || recipientKey.length < 32 || !issuer
-    || !isHttpsUrl(issuer, "/") || !resource || !isHttpsUrl(resource, `/${product}-goblin`)
+    || !isHttpsUrl(issuer, "/") || !resource
+    || !(isHttpsUrl(resource, `/${product}-goblin`) || isHttpsUrl(resource, `/workshop/${product}-goblin/mcp`))
     || !clientId || !isHttpsUrl(clientId, `/oauth/clients/${product}-openclaw.json`)
     || !serviceKey || serviceKey.length < 32 || recipientKey === serviceKey
     || !operators || !clerkSecret?.startsWith("sk_test_")) {
