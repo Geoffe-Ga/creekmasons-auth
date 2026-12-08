@@ -1,8 +1,10 @@
 import { auth } from "@clerk/nextjs/server";
 import { Suspense } from "react";
-import { pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
+import { installPrompt } from "@/lib/install-prompt";
+import { isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { loadGrant } from "@/lib/pilot-store";
 import { OperatorForms, RedeemForm } from "./forms";
+import { InstallPrompt } from "./install";
 
 async function Pilot() {
   const session = await auth();
@@ -16,35 +18,33 @@ async function Pilot() {
 
   return (
     <div className="pilot">
-      <h1>Goblin staging pilots</h1>
+      <h1>Your Goblin pilots</h1>
       {enabled.map(({ product, config }) => {
         const grant = loadGrant(config.path, product, config.issuer, userId);
+        const { name } = pilotProducts[product];
         return (
-          <section key={product}>
-            <h2>{pilotProducts[product].name}</h2>
+          <section key={product} className="sheet">
+            <h2>{name}</h2>
             {grant ? (
-              <div>
-                <p>Use a personal OpenClaw Gateway on its default loopback port (18789). Add this entry to your OpenClaw configuration under <code>mcp.servers</code>.</p>
-                <pre>{JSON.stringify({ [`${product}-goblin`]: {
-                  url: config.resource,
-                  transport: "streamable-http",
-                  auth: "oauth",
-                  oauth: { clientMetadataUrl: config.clientId, scope: pilotProducts[product].scopes.join(" ") },
-                } }, null, 2)}</pre>
-                <p>Start the Gateway, run <code>openclaw mcp login {product}-goblin</code>,
-                  then check the connection with <code>openclaw mcp doctor {product}-goblin --probe</code>.</p>
-                <p>Account time zone {grant.time_zone}</p>
-              </div>
+              <>
+                <p className="account-zone">Time zone · {grant.time_zone}</p>
+                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone)} />
+              </>
             ) : (
-              <div>
-                <p>Redeem the code issued to your verified primary email and confirm your IANA time zone.</p>
+              <>
+                <p>Enter the invite code sent to your verified email and confirm your time zone.</p>
                 <RedeemForm product={product} />
-              </div>
+              </>
             )}
-            {config.operators.has(userId) && <OperatorForms product={product} />}
           </section>
         );
       })}
+      {isInviteOwner(userId, sessionClaims.iss) && (
+        <details className="sheet invite-admin">
+          <summary>Manage pilot invites</summary>
+          {enabled.map(({ product }) => <OperatorForms key={product} product={product} />)}
+        </details>
+      )}
     </div>
   );
 }

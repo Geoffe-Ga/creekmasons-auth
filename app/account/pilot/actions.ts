@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { isPilotProduct, pilotConfig, type PilotProduct } from "@/lib/pilot-config";
+import { isInviteOwner, isPilotProduct, pilotConfig, type PilotProduct } from "@/lib/pilot-config";
 import { issueInvite, redeemInvite, revokeInvite, withPilotStore } from "@/lib/pilot-store";
 
 export type Result = { message: string; invite?: { id: string; code: string } };
@@ -12,7 +12,7 @@ async function signedInPilot(product: PilotProduct) {
   const config = pilotConfig(product);
   if (!config) return;
   const { userId, sessionClaims } = await auth();
-  if (userId && sessionClaims?.iss === config.issuer) return { config, userId };
+  if (userId && sessionClaims?.iss === config.issuer) return { config, userId, issuer: sessionClaims.iss };
 }
 
 export async function redeem(_previous: Result, form: FormData): Promise<Result> {
@@ -45,7 +45,7 @@ export async function issue(_previous: Result, form: FormData): Promise<Result> 
   if (!isPilotProduct(product)) return unavailable;
   const session = await signedInPilot(product);
   const email = form.get("email");
-  if (!session || !session.config.operators.has(session.userId) || typeof email !== "string"
+  if (!session || !isInviteOwner(session.userId, session.issuer) || typeof email !== "string"
     || email.length > 320 || !/^[^\s@]+@[^\s@]+$/.test(email.trim())) return unavailable;
   const { config } = session;
   try {
@@ -63,7 +63,7 @@ export async function revoke(_previous: Result, form: FormData): Promise<Result>
   if (!isPilotProduct(product)) return unavailable;
   const session = await signedInPilot(product);
   const id = form.get("id");
-  if (!session || !session.config.operators.has(session.userId) || typeof id !== "string"
+  if (!session || !isInviteOwner(session.userId, session.issuer) || typeof id !== "string"
     || !/^[a-f0-9-]{36}$/.test(id)) return unavailable;
   try {
     const revoked = withPilotStore(session.config.path, (db) => revokeInvite(db, product, id));
