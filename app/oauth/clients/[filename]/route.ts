@@ -10,7 +10,10 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
   return Response.json({
     client_id: config.clientId,
     client_name: `${pilotProducts[product].name} Staging – OpenClaw`,
-    redirect_uris: ["http://127.0.0.1:8989/oauth/callback"],
+    redirect_uris: [
+      "http://127.0.0.1:8989/oauth/callback",
+      "http://127.0.0.1:18789/oauth/mcp/callback",
+    ],
     scope: pilotProducts[product].scopes.join(" "),
     grant_types: ["authorization_code"],
     response_types: ["code"],
