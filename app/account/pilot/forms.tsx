@@ -13,7 +13,7 @@ export function RedeemForm({ product }: { product: PilotProduct }) {
         <input type="hidden" name="product" value={product} />
       <label>Invite code<input name="code" required maxLength={43} autoComplete="off" /></label>
       <label>Time zone<input name="timeZone" required placeholder="America/Los_Angeles" maxLength={128} /></label>
-      <button disabled={pending}>Redeem invite</button>
+      <button className="button" disabled={pending}>Redeem invite</button>
       <p role="status">{state.message}</p>
     </form>
   );
@@ -28,7 +28,7 @@ export function OperatorForms({ product }: { product: PilotProduct }) {
       <form action={issueAction}>
         <input type="hidden" name="product" value={product} />
         <label>Tester’s verified email<input name="email" type="email" required maxLength={320} /></label>
-        <button disabled={issuing}>Issue invite</button>
+        <button className="button" disabled={issuing}>Issue invite</button>
         <p role="status">{issued.message}</p>
         {issued.invite && <dl>
           <dt>Invite code</dt><dd><code>{issued.invite.code}</code></dd>
@@ -38,7 +38,7 @@ export function OperatorForms({ product }: { product: PilotProduct }) {
       <form action={revokeAction}>
         <input type="hidden" name="product" value={product} />
         <label>Invite ID<input name="id" required maxLength={36} /></label>
-        <button disabled={revoking}>Revoke invite and access</button>
+        <button className="button" disabled={revoking}>Revoke invite and access</button>
         <p role="status">{revoked.message}</p>
       </form>
     </section>

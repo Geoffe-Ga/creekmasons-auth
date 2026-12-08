@@ -1,91 +1,119 @@
+/* Palette and typography from Geoffe-Ga/geoffe-gallinger DESIGN.md. */
 :root {
-  color-scheme: light;
-  --background: #f5f4ed;
-  --ink: #192a22;
-  --muted: #46574e;
-  --green: #1f604d;
-  --line: #cdd9ce;
+  --bg: #f6f1e7;
+  --surface: #fbf8f2;
+  --sunken: #ede5d6;
+  --fg: #1f1b16;
+  --muted: #5e564b;
+  --line: #ddd3c2;
+  --accent: #22476e;
+  --tint: #dbe5f0;
+
+  --display: 'Courier Prime', ui-monospace, monospace;
+  --body: 'Literata Variable', Georgia, serif;
+  --mono: var(--display);
+  --grid: color-mix(in srgb, var(--line) 70%, transparent);
+  --radius: 6px;
+  --radius-sm: 4px;
+  color-scheme: light dark;
 }
 
-* { box-sizing: border-box; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1815;
+    --surface: #24211d;
+    --sunken: #14120f;
+    --fg: #ece6da;
+    --muted: #a79e90;
+    --line: #3a352e;
+    --accent: #93b7de;
+    --tint: #1f2c3b;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background: var(--background);
-  color: var(--ink);
-  font: 1rem/1.6 system-ui, sans-serif;
+  /* Graph paper: a 20px grid on the page only; cards and wells keep a solid fill. */
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
-a { color: var(--green); text-underline-offset: .22em; }
-
-a:focus-visible, button:focus-visible {
-  outline: 3px solid #a34a22;
-  outline-offset: 5px;
+.shell { max-width: 65rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 1.5rem); }
+.site-header {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .5rem 1.5rem; padding-block: 1.5rem 1rem; border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
 }
+.path-bar { margin: 0; color: var(--muted); }
+.path-bar a:first-child { font-weight: 700; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: .875rem; }
+.site-header a { text-decoration: none; }
+.site-header nav a::before { content: './'; content: './' / ''; color: var(--muted); }
 
-.shell { width: min(100% - 2.5rem, 65rem); margin-inline: auto; }
-
-header {
-  padding-block: 1.25rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.brand {
-  color: var(--ink);
-  font-weight: 750;
-  letter-spacing: -.03em;
-  text-decoration: none;
-}
-
-.welcome {
-  display: grid;
-  align-items: center;
-  min-height: min(60vh, 35rem);
-  padding-block: 3rem;
-}
-
-h1 {
-  max-width: 15ch;
-  margin: 0 0 .75rem;
-  font-size: clamp(2.7rem, 7vw, 5rem);
-  letter-spacing: -.065em;
-  line-height: 1.04;
-}
-
-p { max-width: 54ch; color: var(--muted); }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 1.6rem;
-}
-
+a { color: var(--fg); text-decoration: underline 1px var(--accent); text-underline-offset: .2em; }
+a:hover, a:focus-visible { background-image: linear-gradient(transparent 60%, var(--tint) 60%); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; }
+h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 0 0 1rem; }
+h2 { font-size: clamp(1.6rem, 5vw, 2.05rem); margin: 0 0 .75rem; }
+h3 { font-size: 1.4rem; }
+p { max-width: 65ch; }
+.welcome { max-width: 65ch; padding-block: clamp(2.5rem, 8vw, 5rem); }
+.notice { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
 .button {
-  display: inline-block;
-  padding: .6rem 1.05rem;
-  border-radius: .45rem;
-  background: var(--green);
-  color: white;
-  text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .5rem 1rem; border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--surface); font: 700 1rem/1.4 var(--mono);
+  text-decoration: none; cursor: pointer;
 }
+.button:hover { background-image: none; text-decoration: underline; }
+.button:disabled { opacity: .65; cursor: wait; }
+.auth-form { padding-block: clamp(1.5rem, 6vw, 3.5rem); display: grid; justify-items: center; }
+.auth-form > * { max-width: 100%; min-width: 0; }
 
-.notice {
-  padding: .75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: .45rem;
-  background: #e9efe6;
+.pilot { max-width: 45rem; padding-block: clamp(2rem, 6vw, 3.5rem); }
+.sheet, .prompt-dialog {
+  margin-block: 1.25rem; padding: clamp(1rem, 4vw, 1.75rem); background: var(--surface);
+  color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius);
 }
-
-.auth-form { display: grid; justify-items: center; padding-block: 3rem; }
-
-.pilot { padding-block: 2.5rem; }
-.pilot section { margin-block: 1.5rem; }
-.pilot form { display: grid; gap: .7rem; max-width: 30rem; }
-.pilot label { display: grid; gap: .25rem; font-weight: 650; }
-.pilot input, .pilot button { font: inherit; padding: .4rem .65rem; }
-.pilot button { justify-self: start; cursor: pointer; }
-.pilot code { overflow-wrap: anywhere; }
-.pilot pre { max-width: 100%; overflow-x: auto; }
+.sheet p { margin-block: .75rem 1rem; }
+.sheet .account-zone, .copy-status { font: .875rem/1.5 var(--mono); color: var(--muted); }
+.text-button {
+  min-height: 44px; padding: .5rem .25rem; background: transparent; border: none; color: var(--fg);
+  text-decoration: underline 1px var(--accent); text-underline-offset: .2em; font: 1rem var(--mono); cursor: pointer;
+}
+.prompt-dialog {
+  margin: auto; width: min(42rem, calc(100% - 2rem)); max-height: 90dvh; overflow: auto;
+}
+.prompt-dialog::backdrop { background: rgb(20 18 15 / 60%); }
+.prompt-dialog h3 { margin: 0 0 1rem; }
+.prompt-dialog textarea {
+  width: 100%; height: min(48dvh, 23rem); display: block; margin-bottom: 1rem; resize: vertical;
+  padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--sunken); color: var(--fg); font: 1rem/1.5 var(--mono);
+}
+.invite-admin summary { cursor: pointer; font: 700 1.15rem/1.5 var(--mono); }
+.invite-admin section { margin-top: 1.5rem; border-top: 1px solid var(--line); }
+.pilot form { display: grid; gap: .75rem; max-width: 30rem; margin-block: 1rem; }
+.pilot label { display: grid; gap: .25rem; }
+.pilot input {
+  min-width: 0; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--muted);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font: 1rem/1.5 var(--body);
+}
+.pilot form button { justify-self: start; }
+.pilot code { font-family: var(--mono); overflow-wrap: anywhere; }
+.pilot p[role="status"]:empty { margin: 0; }

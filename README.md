@@ -49,8 +49,8 @@ working when these optional variables are absent.
 - `PILOT_CLERK_ISSUER`: Exact Development issuer. The code checks it against the
   publishable key and the signed-in browser session.
 - `PILOT_MACRO_RESOURCE_URL`: Approved public HTTPS Macro URL ending in `/macro-goblin`.
-- `PILOT_MACRO_CLIENT_ID`: The client ID of one approved assistant in this staging test.
-- `PILOT_OPERATOR_SUBJECTS`: Comma-separated Clerk user IDs for pilot operators.
+- `PILOT_MACRO_CLIENT_ID`: The approved OpenClaw client metadata URL. The local stdio connector uses a sibling product-specific metadata document on the same origin.
+- `PILOT_OWNER_SUBJECT`: The single Clerk user ID permitted to manage invites. An existing `PILOT_OPERATOR_SUBJECTS` value works only when it identifies exactly one user and the new setting is absent.
 - `PILOT_RECIPIENT_KEY`: A random secret for matching verified invite recipients.
 - `CREEKMASONS_MACRO_SERVICE_KEY`: A different random secret shared with the
   private Macro service. Generate each secret independently, for example with
@@ -88,4 +88,4 @@ The workshop beta configures the same canonical URL in the product service and
 account service for each product. Use
 `https://geoffe-gallinger.com/workshop/iron-goblin/mcp` or
 `https://geoffe-gallinger.com/workshop/macro-goblin/mcp` as appropriate.
-Send testers to the product page or `/account/pilot` before connecting.
+Send testers to the product page or `/account/pilot` before connecting. After redemption, testers can copy or preview a prompt for their agent. It includes OpenClaw settings and a pinned mcp-remote stdio configuration for other personal agents. Local connectors use a separate approved OAuth client with a fixed loopback callback (Macro 18461, Iron 18462).
