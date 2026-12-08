@@ -11,6 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
     client_id: config.clientId,
     client_name: `${pilotProducts[product].name} Staging – OpenClaw`,
     redirect_uris: ["http://127.0.0.1:8989/oauth/callback"],
+    scope: pilotProducts[product].scopes.join(" "),
     grant_types: ["authorization_code"],
     response_types: ["code"],
     token_endpoint_auth_method: "none",
