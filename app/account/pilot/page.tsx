@@ -24,8 +24,15 @@ async function Pilot() {
             <h2>{pilotProducts[product].name}</h2>
             {grant ? (
               <div>
-                <p>Add this MCP URL using the pilot’s approved OAuth client.</p>
-                <p><code>{config.resource}</code></p>
+                <p>Use a personal OpenClaw Gateway on its default loopback port (18789). Add this entry to your OpenClaw configuration under <code>mcp.servers</code>.</p>
+                <pre>{JSON.stringify({ [`${product}-goblin`]: {
+                  url: config.resource,
+                  transport: "streamable-http",
+                  auth: "oauth",
+                  oauth: { clientMetadataUrl: config.clientId, scope: pilotProducts[product].scopes.join(" ") },
+                } }, null, 2)}</pre>
+                <p>Start the Gateway, run <code>openclaw mcp login {product}-goblin</code>,
+                  then check the connection with <code>openclaw mcp doctor {product}-goblin --probe</code>.</p>
                 <p>Account time zone {grant.time_zone}</p>
               </div>
             ) : (

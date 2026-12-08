@@ -88,3 +88,4 @@ p { max-width: 54ch; color: var(--muted); }
 .pilot input, .pilot button { font: inherit; padding: .4rem .65rem; }
 .pilot button { justify-self: start; cursor: pointer; }
 .pilot code { overflow-wrap: anywhere; }
+.pilot pre { max-width: 100%; overflow-x: auto; }
