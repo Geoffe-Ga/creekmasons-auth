@@ -1,0 +1,54 @@
+import { auth } from "@clerk/nextjs/server";
+import { Suspense } from "react";
+import { installPrompt } from "@/lib/install-prompt";
+import { isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
+import { loadGrant } from "@/lib/pilot-store";
+import { OperatorForms, RedeemForm } from "./forms";
+import { InstallPrompt } from "./install";
+
+async function Pilot() {
+  const session = await auth();
+  if (!session.userId) return session.redirectToSignIn({ returnBackUrl: "/account/pilot" });
+  const { userId, sessionClaims } = session;
+  const enabled = (Object.keys(pilotProducts) as PilotProduct[]).flatMap((product) => {
+    const config = pilotConfig(product);
+    return config && sessionClaims.iss === config.issuer ? [{ product, config }] : [];
+  });
+  if (!enabled.length) return <p>Pilot access is unavailable in this environment.</p>;
+
+  return (
+    <div className="pilot">
+      <h1>Your Goblin pilots</h1>
+      {enabled.map(({ product, config }) => {
+        const grant = loadGrant(config.path, product, config.issuer, userId);
+        const { name } = pilotProducts[product];
+        return (
+          <section key={product} className="sheet">
+            <h2>{name}</h2>
+            {grant ? (
+              <>
+                <p className="account-zone">Time zone · {grant.time_zone}</p>
+                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone)} />
+              </>
+            ) : (
+              <>
+                <p>Enter the invite code sent to your verified email and confirm your time zone.</p>
+                <RedeemForm product={product} />
+              </>
+            )}
+          </section>
+        );
+      })}
+      {isInviteOwner(userId, sessionClaims.iss) && (
+        <details className="sheet invite-admin">
+          <summary>Manage pilot invites</summary>
+          {enabled.map(({ product }) => <OperatorForms key={product} product={product} />)}
+        </details>
+      )}
+    </div>
+  );
+}
+
+export default function PilotPage() {
+  return <Suspense fallback={<p>Checking your session…</p>}><Pilot /></Suspense>;
+}
