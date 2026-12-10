@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { claudeSetupStatus } from "@/lib/claude-setup";
-import { isPilotProduct, pilotConfig, pilotProducts } from "@/lib/pilot-config";
+import { connectorSetupStatus } from "@/lib/connector-setup";
+import { hostedClaudeClientId, isPilotProduct, pilotConfig, pilotProducts } from "@/lib/pilot-config";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export default async function ClaudeSetup({ params }: { params: Promise<{ produc
   const config = pilotConfig(product);
   if (!config) notFound();
   const { name } = pilotProducts[product];
-  const status = await claudeSetupStatus(product);
+  const status = await connectorSetupStatus(product, hostedClaudeClientId);
   return (
     <article className="pilot">
       <h1>Connect {name} to Claude</h1>
@@ -28,7 +28,7 @@ export default async function ClaudeSetup({ params }: { params: Promise<{ produc
           </ol>
         </>
       ) : (
-        <p className="notice">{status === "pending"
+        <p className="notice">{status !== "unknown"
           ? `Hosted Claude setup is pending for ${name}. The pilot administrator needs to configure Claude’s access in Clerk. Check here again after setup.`
           : "We couldn’t check Claude’s registration with Clerk. Try this page again in a minute."}</p>
       )}

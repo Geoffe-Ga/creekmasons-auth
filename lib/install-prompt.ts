@@ -1,8 +1,10 @@
 import { localCallbackPorts, pilotProducts, type PilotProduct } from "./pilot-config.ts";
 
-type Connection = { resource: string; clientId: string; localClientId: string };
+import type { ConnectorSetupStatus } from "./connector-setup.ts";
 
-export function installPrompt(product: PilotProduct, connection: Connection, timeZone: string, claudeConfigured: boolean) {
+type Connection = { issuer: string; resource: string; clientId: string; localClientId: string };
+
+export function installPrompt(product: PilotProduct, connection: Connection, timeZone: string, claudeConfigured: boolean, openClawStatus: ConnectorSetupStatus) {
   const { name, scopes } = pilotProducts[product];
   const slug = `${product}-goblin`;
   const openClaw = {
@@ -30,14 +32,21 @@ export function installPrompt(product: PilotProduct, connection: Connection, tim
 If this is a personal ChatGPT Dot, stop here. Tell me “This Dot can’t connect directly to Macro Goblin. There is no verified Dot connector for it. Paste this prompt into OpenClaw with your personal Gateway running, or into Codex CLI on your own computer.” Leave all MCP settings intact and end the reply before starting OAuth or suggesting a local install in the Dot.`
     : "";
 
+  const openClawPage = new URL(`/connect/openclaw/${product}`, connection.clientId).href;
+  const gateway = openClawStatus === "configured"
+    ? `First run openclaw gateway status on the machine that owns this configuration. Continue when the local Gateway is reachable on port 18789 and I can use a browser on that same machine. Reuse the matching entry under mcp.servers or add the following entry if absent.
+${JSON.stringify({ [slug]: openClaw }, null, 2)}
+
+Start a fresh openclaw mcp login ${slug} on that machine. Check that the authorization endpoint belongs to ${connection.issuer} and that redirect_uri is http://127.0.0.1:18789/oauth/mcp/callback. If it points to port 8989, the CLI selected its offline callback. Stop this attempt and check the Gateway before starting a new login. Keep the Gateway running while I approve in the browser. Let OpenClaw receive and exchange the callback. Never ask me for an authorization code or a callback URL in chat. Once the Gateway confirms login, run openclaw mcp probe ${slug} --json and list the returned tool names.`
+    : `Open the product’s OpenClaw setup page at ${openClawPage}. ${openClawStatus === "unknown" ? "The pilot could not check the client registration." : "The client's registration, metadata, or required permissions still need administrator setup."} Stop before changing configuration or starting OAuth. Resume after the page confirms readiness.`;
+
   return `First identify the host running this chat and the connector capabilities it actually exposes. Do this before editing settings, running commands or starting OAuth.${dot}
 
-I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
+I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. The configured Creekmasons issuer is ${connection.issuer}. ${connection.issuer.endsWith(".clerk.accounts.dev") ? "This pilot uses Clerk Development. If I need Production, stop here before login. " : ""}Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
 
 • ${claude} Wait for me to finish the step in Claude’s interface.
 
-• If you are OpenClaw on my device and my personal Gateway is running on its default loopback port, add this entry under mcp.servers, then run openclaw mcp login ${slug}.
-${JSON.stringify({ [slug]: openClaw }, null, 2)}
+• If you are OpenClaw, follow these instructions. ${gateway}
 
 • If this is a local agent such as Cursor or Codex CLI that can persist a user-level stdio MCP configuration and launch it on my computer, use this command and argument array for ${slug}. Use the host’s own configuration format.
 ${JSON.stringify(local, null, 2)}

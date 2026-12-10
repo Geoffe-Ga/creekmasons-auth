@@ -1,9 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { claudeSetupStatus } from "@/lib/claude-setup";
+import { connectorSetupStatus } from "@/lib/connector-setup";
 import { Suspense } from "react";
 import { installPrompt } from "@/lib/install-prompt";
-import { isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
+import { hostedClaudeClientId, isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { loadGrant } from "@/lib/pilot-store";
 import { OperatorForms, RedeemForm } from "./forms";
 import { InstallPrompt } from "./install";
@@ -24,13 +24,18 @@ async function Pilot() {
       {enabled.map(async ({ product, config }) => {
         const grant = loadGrant(config.path, product, config.issuer, userId);
         const { name } = pilotProducts[product];
+        const [claude, openClaw] = grant ? await Promise.all([
+          connectorSetupStatus(product, hostedClaudeClientId),
+          connectorSetupStatus(product, config.clientId),
+        ]) : ["unknown", "unknown"] as const;
         return (
           <section key={product} className="sheet">
             <h2>{name}</h2>
             {grant ? (
               <>
                 <p className="account-zone">Time zone · {grant.time_zone}</p>
-                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, await claudeSetupStatus(product) === "configured")} />
+                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, claude === "configured", openClaw)} />
+                <p><Link href={`/connect/openclaw/${product}`}>Check OpenClaw setup</Link></p>
                 <Link href={`/connect/claude/${product}`}>Set up in hosted Claude</Link>
               </>
             ) : (
