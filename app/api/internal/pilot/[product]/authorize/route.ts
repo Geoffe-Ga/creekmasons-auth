@@ -31,7 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ produc
 
   try {
     const clerk = await clerkClient();
-    // The configured Development instance verifies the opaque token online.
+    // The configured Clerk instance verifies the opaque token online.
     // Require its verified audience even when the token has a valid Clerk identity.
     const token = await clerk.idPOAuthAccessToken.verify(match[1]);
     const expiration = token.expiration;

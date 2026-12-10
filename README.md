@@ -96,3 +96,9 @@ Register each canonical workshop MCP URL in **Clerk Development → MCP servers*
 The setup pages at `/connect/claude/macro` and `/connect/claude/iron` check the explicit client registration and assigned scopes, with a one-minute cache. On a configured product, use Claude’s published identity and enable it in the chat. Verify in the hosted client by listing tools with an invited account. Claude may renew its access token during an active invite. Each token must pass the same identity and audience checks, and a refreshed token can use only permissions that both it and the original connection granted. Revoking the invite blocks subsequent requests and renewed tokens for that product.
 
 [Clerk client admission](https://clerk.com/docs/guides/configure/auth-strategies/oauth/client-id-metadata-documents) · [Claude hosted connector settings](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+
+### Production sign-in
+
+The pilot defaults to Clerk Development. On the separate production deployment, set `PILOT_CLERK_ENVIRONMENT=production`, the matching live keys, the exact production `PILOT_CLERK_ISSUER`, and `PILOT_PRODUCTION_STATE_PATH` on a fresh persistent volume. Set fresh recipient and private service keys and the production administrator’s Clerk subject. Staging invite codes and Clerk user IDs belong to the development deployment.
+
+Before routing workshop traffic, verify the Clerk domain and TLS, register the two workshop resource URLs and pre-register each product's client metadata URL with its product scopes in the Production instance. Check `/connect/openclaw/macro` and `/connect/openclaw/iron` on the production account host. Set the same production issuer in the corresponding product services. Complete a fresh invite, browser consent and live tool-list test on that deployment.
