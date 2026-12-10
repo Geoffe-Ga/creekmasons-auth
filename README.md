@@ -65,9 +65,8 @@ audience, approved client ID and granted `nutrition:read` / `nutrition:write` sc
 The private Macro service calls `/api/internal/pilot/macro/authorize` over Railway private
 networking for each request. The auth service verifies the token online before checking
 its current grant and consent. Revocation blocks subsequent operations and retries.
-The first verified access token is pinned for this invite. The first trial uses
-OpenClaw on a single-tester profile and its documented loopback callback. Refresh
-and automatic reconnect are outside this staging slice. A previously connected
+For local clients the first verified access token is pinned for this invite. The first trial uses
+OpenClaw on a single-tester profile and its documented loopback callback. Local token refresh and automatic reconnect are outside this staging slice. A previously connected
 client identity remains blocked for an account after revocation, including if an
 old refresh grant mints a new token. Repeat the test with a fresh staging account,
 or use a separately registered client and a new invite.
@@ -94,6 +93,6 @@ Send testers to the product page or `/account/pilot` before connecting. After re
 
 Register each canonical workshop MCP URL in **Clerk Development → MCP servers**. Under **OAuth applications → Scopes**, create the product scopes if missing. In **Applications → Add application → Pre-register CIMD client**, enter `https://claude.ai/oauth/mcp-oauth-client-metadata`. If already registered, edit that client. Assign `nutrition:read`, `nutrition:write`, `workouts:read` and `workouts:write` and check that the metadata fetch succeeded. Each product enforces its own exact audience, grant and scopes. Keep client admission restricted to pre-registered clients.
 
-The setup pages at `/connect/claude/macro` and `/connect/claude/iron` check the explicit client registration and assigned scopes, with a one-minute cache. On a configured product, use Claude’s published identity and enable it in the chat. Verify in the hosted client by listing tools with an invited account. This pilot pins the first access token per product and client, so a rotated token requires separate pilot acceptance work.
+The setup pages at `/connect/claude/macro` and `/connect/claude/iron` check the explicit client registration and assigned scopes, with a one-minute cache. On a configured product, use Claude’s published identity and enable it in the chat. Verify in the hosted client by listing tools with an invited account. Claude may renew its access token during an active invite. Each token must pass the same identity and audience checks, and a refreshed token can use only permissions that both it and the original connection granted. Revoking the invite blocks subsequent requests and renewed tokens for that product.
 
 [Clerk client admission](https://clerk.com/docs/guides/configure/auth-strategies/oauth/client-id-metadata-documents) · [Claude hosted connector settings](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
