@@ -25,13 +25,14 @@ test("invite management requires one exact subject and its Clerk issuer", () => 
 for (const [product, { scopes }] of Object.entries(pilotProducts)) {
   test(`${product} prompt provides the hosted Claude handoff and both local configurations`, () => {
     const resource = `https://example.test/workshop/${product}-goblin/mcp`;
+    const issuer = "https://fixture.clerk.accounts.dev";
     const clientId = `https://accounts.example.test/oauth/clients/${product}-openclaw.json`;
     const localClientId = `https://accounts.example.test/oauth/clients/${product}-local.json`;
-    const prompt = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", true);
+    const prompt = installPrompt(product, { issuer, resource, clientId, localClientId }, "Europe/Paris", true, "configured");
     assert.ok(prompt.indexOf("• In hosted Claude") < prompt.indexOf("• If you are OpenClaw"));
     assert.ok(prompt.includes("Use Claude’s published identity"));
     assert.ok(prompt.includes(`name ${product}-goblin and remote MCP URL ${resource}`));
-    const held = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", false);
+    const held = installPrompt(product, { issuer, resource, clientId, localClientId }, "Europe/Paris", false, "configured");
     assert.ok(held.includes(`https://accounts.example.test/connect/claude/${product}`));
     assert.ok(held.includes("If setup is pending"));
     assert.ok(!held.includes("Add custom connector"));
@@ -48,6 +49,17 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
         assert.ok(variant.includes("Keep credentials in the connector’s store"));
         assert.ok(variant.includes("only after listing actual tools from Macro Goblin through this host"));
       }
+    }
+    assert.ok(prompt.indexOf("This pilot uses Clerk Development") < prompt.indexOf("openclaw gateway status"));
+    assert.ok(prompt.includes("127.0.0.1:18789/oauth/mcp/callback"));
+    assert.ok(prompt.includes("port 8989"));
+    assert.ok(prompt.includes("Never ask me for an authorization code or a callback URL in chat"));
+    assert.ok(prompt.includes(`openclaw mcp probe ${product}-goblin --json`));
+    for (const status of ["unknown", "unregistered", "scopes"]) {
+      const pending = installPrompt(product, { issuer, resource, clientId, localClientId }, "UTC", true, status);
+      assert.ok(pending.includes(`/connect/openclaw/${product}`));
+      assert.ok(!pending.includes(`openclaw mcp login ${product}-goblin`));
+      assert.ok(!pending.includes(clientId));
     }
     const [openClaw, bridge] = [...prompt.matchAll(/^\{[\s\S]*?^\}/gm)].map(m => JSON.parse(m[0]));
     assert.deepEqual(openClaw[`${product}-goblin`], {
