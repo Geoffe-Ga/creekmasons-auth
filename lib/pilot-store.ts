@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { pilotProducts, type PilotProduct } from "./pilot-config.ts";
+import { hostedClaudeClientId, pilotProducts, type PilotProduct } from "./pilot-config.ts";
 
 const schema = `
   CREATE TABLE IF NOT EXISTS pilot_accounts (
@@ -182,13 +182,15 @@ export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token:
       ON CONFLICT DO NOTHING
     `).run(randomUUID(), grant.invite_id, grant.account_id, token.clientId, fingerprint, consentMask);
     const current = db.prepare(`
-      SELECT consent_mask FROM pilot_connections WHERE invite_id = ? AND client_id = ? AND token_digest = ?
-    `).get(grant.invite_id, token.clientId, fingerprint) as { consent_mask: number } | undefined;
-    if (current) {
-      const scopes = productScopes.filter((_, index) =>
-        (consentMask & current.consent_mask & (1 << index)) !== 0);
-      return { account_id: grant.account_id, time_zone: grant.time_zone, scopes };
-    }
+      SELECT consent_mask, token_digest FROM pilot_connections WHERE invite_id = ? AND client_id = ?
+    `).get(grant.invite_id, token.clientId) as { consent_mask: number; token_digest: string } | undefined;
+    if (!current) return;
+    // Hosted Claude renews tokens in its connector. Keep the original consent ceiling
+    // on the active invite. The private route has verified this token and its audience.
+    if (token.clientId !== hostedClaudeClientId && current.token_digest !== fingerprint) return;
+    const scopes = productScopes.filter((_, index) =>
+      (consentMask & current.consent_mask & (1 << index)) !== 0);
+    if (scopes.length) return { account_id: grant.account_id, time_zone: grant.time_zone, scopes };
   });
 }
 

@@ -112,7 +112,13 @@ test("Iron and Macro grants share an account and revoke independently", () => {
       assert.equal(revokeInvite(store, "macro", iron.id), false);
       assert.equal(revokeInvite(store, "iron", iron.id), true);
       assert.equal(authorizeProduct(store, "iron", ironToken, now + 2), undefined);
-      assert.deepEqual(authorizeProduct(store, "macro", token, now + 2), macroOwner);
+      const refreshed = { ...token, id: "refreshed", createdAt: now + 2, scopes: ["nutrition:read", "nutrition:write"] };
+      assert.deepEqual(authorizeProduct(store, "macro", refreshed, now + 2), macroOwner);
+      assert.equal(authorizeProduct(store, "macro", { ...refreshed, scopes: ["nutrition:write"] }, now + 2), undefined);
+      const nextIron = issueInvite(store, "iron", identity.verifiedEmail, key, now + 2);
+      assert.equal(redeemInvite(store, "iron", identity, nextIron.code, "UTC", key, now + 2), true);
+      assert.equal(authorizeProduct(store, "iron", { ...ironToken, id: "refreshed-iron", createdAt: now + 3 }, now + 3), undefined);
+      assert.deepEqual(authorizeProduct(store, "macro", refreshed, now + 3), macroOwner);
     });
   } finally {
     rmSync(directory, { recursive: true, force: true });
