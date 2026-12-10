@@ -2,7 +2,7 @@ import { localCallbackPorts, pilotProducts, type PilotProduct } from "./pilot-co
 
 import type { ConnectorSetupStatus } from "./connector-setup.ts";
 
-type Connection = { issuer: string; resource: string; clientId: string; localClientId: string };
+type Connection = { production: boolean; issuer: string; resource: string; clientId: string; localClientId: string };
 
 export function installPrompt(product: PilotProduct, connection: Connection, timeZone: string, claudeConfigured: boolean, openClawStatus: ConnectorSetupStatus) {
   const { name, scopes } = pilotProducts[product];
@@ -42,7 +42,7 @@ Start a fresh openclaw mcp login ${slug} on that machine. Check that the authori
 
   return `First identify the host running this chat and the connector capabilities it actually exposes. Do this before editing settings, running commands or starting OAuth.${dot}
 
-I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. The configured Creekmasons issuer is ${connection.issuer}. ${connection.issuer.endsWith(".clerk.accounts.dev") ? "This pilot uses Clerk Development. If I need Production, stop here before login. " : ""}Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
+I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. The configured Creekmasons issuer is ${connection.issuer}. ${connection.production ? "This deployment uses Clerk Production. " : "This pilot uses Clerk Development. If I need Production, stop here before login. "}Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
 
 • ${claude} Wait for me to finish the step in Claude’s interface.
 

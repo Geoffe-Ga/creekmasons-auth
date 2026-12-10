@@ -22,7 +22,7 @@ export default async function OpenClawSetup({ params }: { params: Promise<{ prod
   return (
     <article className="pilot">
       <h1>Connect {name} to OpenClaw</h1>
-      <p>Creekmasons sign-in uses {config.issuer.endsWith(".clerk.accounts.dev") ? "Clerk Development" : "Clerk"} at <code>{config.issuer}</code>.</p>
+      <p>Creekmasons sign-in uses {config.production ? "Clerk Production" : "Clerk Development"} at <code>{config.issuer}</code>.</p>
       {status === "configured" ? (
         <>
           <p>After redeeming your invite, copy the prompt from <Link href="/account/pilot">your pilot account</Link>.</p>

@@ -25,11 +25,18 @@ function isHttpsUrl(value: string, path: string) {
 export function pilotConfig(product: PilotProduct) {
   const {
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publishableKey,
-    PILOT_STATE_PATH: path,
     PILOT_RECIPIENT_KEY: recipientKey,
     PILOT_CLERK_ISSUER: issuer,
     CLERK_SECRET_KEY: clerkSecret,
   } = process.env;
+  const environment = process.env.PILOT_CLERK_ENVIRONMENT ?? "development";
+  if (environment !== "development" && environment !== "production") return;
+  const production = environment === "production";
+  // Invites are stored per deployment and can exist before the recipient has an
+  // account. A live instance must never implicitly reuse the staging invite DB.
+  const path = production ? process.env.PILOT_PRODUCTION_STATE_PATH : process.env.PILOT_STATE_PATH;
+  if (production && path === process.env.PILOT_STATE_PATH) return;
+  const keyType = production ? "live" : "test";
   const name = product.toUpperCase();
   const resource = process.env[`PILOT_${name}_RESOURCE_URL`];
   const clientId = process.env[`PILOT_${name}_CLIENT_ID`];
@@ -39,15 +46,16 @@ export function pilotConfig(product: PilotProduct) {
     || !(isHttpsUrl(resource, `/${product}-goblin`) || isHttpsUrl(resource, `/workshop/${product}-goblin/mcp`))
     || !clientId || !isHttpsUrl(clientId, `/oauth/clients/${product}-openclaw.json`)
     || !serviceKey || serviceKey.length < 32 || recipientKey === serviceKey
-    || !clerkSecret?.startsWith("sk_test_")) {
+    || !clerkSecret?.startsWith(`sk_${keyType}_`)) {
     return;
   }
-  const frontend = publishableKey?.startsWith("pk_test_")
+  const frontend = publishableKey?.startsWith(`pk_${keyType}_`)
     ? Buffer.from(publishableKey.slice(8), "base64").toString("utf8")
     : "";
-  if (frontend !== `${new URL(issuer).host}$`) return;
+  const issuerHost = new URL(issuer).host;
+  if (frontend !== `${issuerHost}$` || (production && issuerHost.endsWith(".accounts.dev"))) return;
   const localClientId = new URL(`${product}-local.json`, clientId).href;
-  return { path, recipientKey, issuer, resource, clientId, localClientId, serviceKey };
+  return { path, recipientKey, issuer, production, resource, clientId, localClientId, serviceKey };
 }
 
 // Older installations used a list. Only an unambiguous single subject may manage invites.
