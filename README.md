@@ -88,4 +88,12 @@ The workshop beta configures the same canonical URL in the product service and
 account service for each product. Use
 `https://geoffe-gallinger.com/workshop/iron-goblin/mcp` or
 `https://geoffe-gallinger.com/workshop/macro-goblin/mcp` as appropriate.
-Send testers to the product page or `/account/pilot` before connecting. After redemption, testers can copy or preview a prompt for their agent. It includes OpenClaw settings and a pinned mcp-remote stdio configuration for other personal agents. Local connectors use a separate approved OAuth client with a fixed loopback callback (Macro 18461, Iron 18462).
+Send testers to the product page or `/account/pilot` before connecting. After redemption, testers can copy or preview a prompt for their agent. It includes a hosted Claude handoff, OpenClaw settings and a pinned mcp-remote stdio configuration for other personal agents. Local connectors use a separate approved OAuth client with a fixed loopback callback (Macro 18461, Iron 18462).
+
+### Hosted Claude pilot
+
+Register each canonical workshop MCP URL in **Clerk Development → MCP servers**. Under **OAuth applications → Scopes**, create the product scopes if missing. In **Applications → Add application → Pre-register CIMD client**, enter `https://claude.ai/oauth/mcp-oauth-client-metadata`. If already registered, edit that client. Assign `nutrition:read`, `nutrition:write`, `workouts:read` and `workouts:write` and check that the metadata fetch succeeded. Each product enforces its own exact audience, grant and scopes. Keep client admission restricted to pre-registered clients.
+
+The setup pages at `/connect/claude/macro` and `/connect/claude/iron` check the explicit client registration and assigned scopes, with a one-minute cache. On a configured product, use Claude’s published identity and enable it in the chat. Verify in the hosted client by listing tools with an invited account. This pilot pins the first access token per product and client, so a rotated token requires separate pilot acceptance work.
+
+[Clerk client admission](https://clerk.com/docs/guides/configure/auth-strategies/oauth/client-id-metadata-documents) · [Claude hosted connector settings](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)

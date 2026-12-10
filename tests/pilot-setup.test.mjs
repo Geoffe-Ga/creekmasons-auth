@@ -23,11 +23,18 @@ test("invite management requires one exact subject and its Clerk issuer", () => 
 });
 
 for (const [product, { scopes }] of Object.entries(pilotProducts)) {
-  test(`${product} prompt contains both complete client configurations`, () => {
+  test(`${product} prompt provides the hosted Claude handoff and both local configurations`, () => {
     const resource = `https://example.test/workshop/${product}-goblin/mcp`;
     const clientId = `https://accounts.example.test/oauth/clients/${product}-openclaw.json`;
     const localClientId = `https://accounts.example.test/oauth/clients/${product}-local.json`;
-    const prompt = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris");
+    const prompt = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", true);
+    assert.ok(prompt.indexOf("hosted Claude") < prompt.indexOf("OpenClaw"));
+    assert.ok(prompt.includes("Use Claude’s published identity"));
+    assert.ok(prompt.includes(`name ${product}-goblin and remote MCP URL ${resource}`));
+    const held = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", false);
+    assert.ok(held.includes(`https://accounts.example.test/connect/claude/${product}`));
+    assert.ok(held.includes("If setup is pending"));
+    assert.ok(!held.includes("Add custom connector"));
     const [openClaw, bridge] = [...prompt.matchAll(/^\{[\s\S]*?^\}/gm)].map(m => JSON.parse(m[0]));
     assert.deepEqual(openClaw[`${product}-goblin`], {
       url: resource, transport: "streamable-http", auth: "oauth",

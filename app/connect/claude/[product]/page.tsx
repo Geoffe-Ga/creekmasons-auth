@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { claudeSetupStatus } from "@/lib/claude-setup";
+import { isPilotProduct, pilotConfig, pilotProducts } from "@/lib/pilot-config";
+
+export const dynamic = "force-dynamic";
+
+export default async function ClaudeSetup({ params }: { params: Promise<{ product: string }> }) {
+  const { product } = await params;
+  if (!isPilotProduct(product)) notFound();
+  const config = pilotConfig(product);
+  if (!config) notFound();
+  const { name } = pilotProducts[product];
+  const status = await claudeSetupStatus(product);
+  return (
+    <article className="pilot">
+      <h1>Connect {name} to Claude</h1>
+      {status === "configured" ? (
+        <>
+          <p><Link href="/account/pilot">Redeem your {name} invite</Link> before you connect.</p>
+          <ol>
+            <li>Open Claude’s connectors from Customize or Settings. Choose Add custom connector.
+              On a managed workspace, an authorized owner may need to add it first.</li>
+            <li>Enter <code>{product}-goblin</code> for the name and <code>{config.resource}</code> for the remote server URL.</li>
+            <li>Continue to sign-in, select <strong>Use Claude’s published identity</strong>,
+              and approve access with the Creekmasons account that redeemed your invite.</li>
+            <li>Enable {name} in your chat and ask Claude to list its available tools.</li>
+          </ol>
+        </>
+      ) : (
+        <p className="notice">{status === "pending"
+          ? `Hosted Claude setup is pending for ${name}. The pilot administrator needs to configure Claude’s access in Clerk. Check here again after setup.`
+          : "We couldn’t check Claude’s registration with Clerk. Try this page again in a minute."}</p>
+      )}
+      <p><Link href="/account/pilot">Back to your Goblin pilots</Link></p>
+    </article>
+  );
+}
