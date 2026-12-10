@@ -21,7 +21,7 @@ export function InstallPrompt({ name, prompt }: { name: string; prompt: string }
 
   return (
     <div>
-      <p>Paste the install prompt into your agent, then finish sign-in in your browser.</p>
+      <p>Paste the prompt into the agent you want to connect. It checks which setup that host supports.</p>
       <div className="actions">
         <button type="button" className="button" onClick={copy}>Copy install prompt</button>
         <button type="button" className="text-button" onClick={() => {

@@ -24,17 +24,23 @@ export function installPrompt(product: PilotProduct, connection: Connection, tim
     ? `In hosted Claude (including Duet), guide me to Customize or Settings → Connectors → Add custom connector. Give me the name ${slug} and remote MCP URL ${connection.resource}. Have me select “Use Claude’s published identity” at sign-in, approve with the Creekmasons account that redeemed my invite, then enable the connector in this chat. On a managed workspace an authorized owner may need to add it first. The setup page is ${setupUrl}`
     : `In hosted Claude (including Duet), direct me to ${setupUrl} to check setup. Registration and permissions for this pilot have to be confirmed before I can add the remote connector. If the page shows setup steps, guide me through them. If setup is pending, tell me the pilot administrator needs to finish it.`;
 
-  return `Connect ${name} to my personal agent as ${slug}. My Creekmasons account uses ${timeZone}. Keep my other MCP servers and their settings intact.
+  const dot = product === "macro"
+    ? `
 
-Use only the instructions for the host this chat actually runs in.
+If this is a personal ChatGPT Dot, stop here. Tell me “This Dot can’t connect directly to Macro Goblin. There is no verified Dot connector for it. Paste this prompt into OpenClaw with your personal Gateway running, or into Codex CLI on your own computer.” Leave all MCP settings intact and end the reply before starting OAuth or suggesting a local install in the Dot.`
+    : "";
 
-• ${claude} Wait for me to finish the step in Claude’s interface. Once enabled, list the tools exposed by this connector to verify it. Keep credentials in Claude’s connector settings. Use this hosted path for cloud chats with temporary shells.
+  return `First identify the host running this chat and the connector capabilities it actually exposes. Do this before editing settings, running commands or starting OAuth.${dot}
 
-• On my own device, for OpenClaw with a personal Gateway on its default loopback port: add this entry under mcp.servers, then run openclaw mcp login ${slug}.
+I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
+
+• ${claude} Wait for me to finish the step in Claude’s interface.
+
+• If you are OpenClaw on my device and my personal Gateway is running on its default loopback port, add this entry under mcp.servers, then run openclaw mcp login ${slug}.
 ${JSON.stringify({ [slug]: openClaw }, null, 2)}
 
-• On my own device, for agents that can launch persistent local MCP servers (such as Cursor or Codex CLI): use this command and argument array in the host’s user-level stdio MCP configuration for ${slug}. Use the host’s own configuration format.
+• If this is a local agent such as Cursor or Codex CLI that can persist a user-level stdio MCP configuration and launch it on my computer, use this command and argument array for ${slug}. Use the host’s own configuration format.
 ${JSON.stringify(local, null, 2)}
 
-Let me complete OAuth in my browser with the Creekmasons account that redeemed my invite. Let the selected host manage credentials. Report success only after you can list the connector’s actual tools. If this host has no compatible connector, explain the missing capability.`;
+Let me complete OAuth in my browser with the Creekmasons account that redeemed my invite. Keep credentials in the connector’s store and out of chat. Report success only after listing actual tools from ${name} through this host. Include the tool names you received. If listing fails, report the step reached.`;
 }
