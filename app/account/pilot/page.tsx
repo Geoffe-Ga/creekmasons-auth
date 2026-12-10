@@ -1,4 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
+import Link from "next/link";
+import { claudeSetupStatus } from "@/lib/claude-setup";
 import { Suspense } from "react";
 import { installPrompt } from "@/lib/install-prompt";
 import { isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
@@ -19,7 +21,7 @@ async function Pilot() {
   return (
     <div className="pilot">
       <h1>Your Goblin pilots</h1>
-      {enabled.map(({ product, config }) => {
+      {enabled.map(async ({ product, config }) => {
         const grant = loadGrant(config.path, product, config.issuer, userId);
         const { name } = pilotProducts[product];
         return (
@@ -28,7 +30,8 @@ async function Pilot() {
             {grant ? (
               <>
                 <p className="account-zone">Time zone · {grant.time_zone}</p>
-                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone)} />
+                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, await claudeSetupStatus(product) === "configured")} />
+                <Link href={`/connect/claude/${product}`}>Set up in hosted Claude</Link>
               </>
             ) : (
               <>

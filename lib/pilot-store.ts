@@ -169,9 +169,9 @@ export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token:
     const grant = findGrant(db, product, token.issuer, token.subject);
     if (!grant || token.createdAt <= grant.redeemed_at) return;
     const priorConnection = db.prepare(`
-      SELECT 1 FROM pilot_connections
-      WHERE account_id = ? AND client_id = ? AND invite_id <> ?
-    `).get(grant.account_id, token.clientId, grant.invite_id);
+      SELECT 1 FROM pilot_connections c JOIN pilot_invites i ON i.id = c.invite_id
+      WHERE c.account_id = ? AND c.client_id = ? AND c.invite_id <> ? AND i.product = ?
+    `).get(grant.account_id, token.clientId, grant.invite_id, product);
     // An older refresh grant could mint a fresh token. A revoked client identity
     // stays blocked for this account until a separately registered client is used.
     if (priorConnection) return;

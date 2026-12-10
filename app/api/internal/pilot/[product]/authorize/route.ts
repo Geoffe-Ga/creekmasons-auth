@@ -1,6 +1,6 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { isPilotProduct, pilotConfig } from "@/lib/pilot-config";
+import { hostedClaudeClientId, isPilotProduct, pilotConfig } from "@/lib/pilot-config";
 import { authorizeProduct, withPilotStore } from "@/lib/pilot-store";
 
 function denial(status: number) {
@@ -40,7 +40,7 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       || token.aud?.length !== 1 || token.aud[0] !== config.resource || token.act) {
       return denial(401);
     }
-    if (token.clientId !== config.clientId && token.clientId !== config.localClientId) {
+    if (![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
       return denial(403);
     }
     const now = Math.floor(Date.now() / 1000);

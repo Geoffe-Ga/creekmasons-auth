@@ -5,6 +5,8 @@ export const pilotProducts = {
 
 export type PilotProduct = keyof typeof pilotProducts;
 
+export const hostedClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+
 export function isPilotProduct(value: unknown): value is PilotProduct {
   return value === "macro" || value === "iron";
 }

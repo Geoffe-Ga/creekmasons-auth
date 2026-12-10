@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { hostedClaudeClientId } from "../lib/pilot-config.ts";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import {
@@ -94,7 +95,7 @@ test("Iron and Macro grants share an account and revoke independently", () => {
       const macro = issueInvite(store, "macro", identity.verifiedEmail, key, now);
       const iron = issueInvite(store, "iron", identity.verifiedEmail, key, now);
       const token = {
-        issuer: identity.issuer, subject: identity.subject, clientId: "macro-client",
+        issuer: identity.issuer, subject: identity.subject, clientId: hostedClaudeClientId,
         id: "macro-token", createdAt: now + 1, expiresAt: now + 60, scopes: ["nutrition:read"],
       };
       assert.equal(redeemInvite(store, "iron", identity, macro.code, "UTC", key, now), false);
@@ -103,7 +104,7 @@ test("Iron and Macro grants share an account and revoke independently", () => {
       assert.equal(authorizeProduct(store, "iron", token, now + 1), undefined);
       const macroOwner = authorizeProduct(store, "macro", token, now + 1);
       const ironToken = {
-        ...token, clientId: "iron-client", id: "iron-token", scopes: ["workouts:read"],
+        ...token, id: "iron-token", scopes: ["workouts:read"],
       };
       const ironOwner = authorizeProduct(store, "iron", ironToken, now + 1);
       assert.ok(macroOwner && ironOwner);
