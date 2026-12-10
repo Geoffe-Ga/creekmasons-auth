@@ -28,13 +28,27 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
     const clientId = `https://accounts.example.test/oauth/clients/${product}-openclaw.json`;
     const localClientId = `https://accounts.example.test/oauth/clients/${product}-local.json`;
     const prompt = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", true);
-    assert.ok(prompt.indexOf("hosted Claude") < prompt.indexOf("OpenClaw"));
+    assert.ok(prompt.indexOf("• In hosted Claude") < prompt.indexOf("• If you are OpenClaw"));
     assert.ok(prompt.includes("Use Claude’s published identity"));
     assert.ok(prompt.includes(`name ${product}-goblin and remote MCP URL ${resource}`));
     const held = installPrompt(product, { resource, clientId, localClientId }, "Europe/Paris", false);
     assert.ok(held.includes(`https://accounts.example.test/connect/claude/${product}`));
     assert.ok(held.includes("If setup is pending"));
     assert.ok(!held.includes("Add custom connector"));
+    if (product === "macro") {
+      for (const variant of [prompt, held]) {
+        assert.ok(variant.startsWith("First identify the host"));
+        const preflight = variant.split("I want to connect")[0];
+        assert.ok(preflight.includes("personal ChatGPT Dot, stop here"));
+        assert.ok(preflight.includes("This Dot can’t connect directly to Macro Goblin"));
+        assert.ok(preflight.includes("OpenClaw with your personal Gateway running, or into Codex CLI"));
+        assert.ok(preflight.includes("before starting OAuth"));
+        assert.ok(variant.includes("Keep all existing MCP servers and settings intact"));
+        assert.ok(variant.includes("Let me complete OAuth in my browser"));
+        assert.ok(variant.includes("Keep credentials in the connector’s store"));
+        assert.ok(variant.includes("only after listing actual tools from Macro Goblin through this host"));
+      }
+    }
     const [openClaw, bridge] = [...prompt.matchAll(/^\{[\s\S]*?^\}/gm)].map(m => JSON.parse(m[0]));
     assert.deepEqual(openClaw[`${product}-goblin`], {
       url: resource, transport: "streamable-http", auth: "oauth",
