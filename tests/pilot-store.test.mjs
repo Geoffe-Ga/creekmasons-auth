@@ -124,3 +124,31 @@ test("Iron and Macro grants share an account and revoke independently", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("Workshop invites and scopes authorize exactly one product", () => {
+  const products = ["freedom", "gumption", "habit", "mood", "shoppin", "wavelength"];
+  const directory = mkdtempSync(join(tmpdir(), "creekmasons-workshop-"));
+  try {
+    withPilotStore(join(directory, "state.sqlite3"), db => {
+      for (const product of products) {
+        const now = 100_000;
+        const invite = issueInvite(db, product, identity.verifiedEmail, key, now);
+        assert.equal(redeemInvite(db, product, identity, invite.code, "UTC", key, now), true);
+        const token = {
+          issuer: identity.issuer, subject: identity.subject, clientId: hostedClaudeClientId,
+          id: product + "-token", createdAt: now + 1, expiresAt: now + 60,
+          scopes: [product + ":read", product + ":write"],
+        };
+        const granted = authorizeProduct(db, product, token, now + 1);
+        assert.deepEqual(granted.scopes, product === "wavelength" ? ["wavelength:read"] : token.scopes);
+        for (const other of products.filter(name => name !== product)) {
+          assert.equal(authorizeProduct(db, other, token, now + 1), undefined);
+        }
+        assert.equal(revokeInvite(db, product, invite.id), true);
+        assert.equal(authorizeProduct(db, product, token, now + 1), undefined);
+      }
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

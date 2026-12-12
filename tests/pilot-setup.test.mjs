@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { installPrompt } from "../lib/install-prompt.ts";
-import { isInviteOwner, localCallbackPorts, pilotProducts } from "../lib/pilot-config.ts";
+import { isInviteOwner, pilotProducts } from "../lib/pilot-config.ts";
 
 test("invite management requires one exact subject and its Clerk issuer", () => {
   // Node's test runner isolates each test file in its own process.
@@ -68,7 +68,7 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
     });
     const arg = (flag) => bridge.args[bridge.args.indexOf(flag) + 1];
     assert.equal(bridge.command, "npx");
-    assert.deepEqual(bridge.args.slice(2, 4), [resource, String(localCallbackPorts[product])]);
+    assert.deepEqual(bridge.args.slice(2, 4), [resource, String(pilotProducts[product].callbackPort)]);
     assert.equal(arg("--client-metadata-url"), localClientId);
     assert.equal(arg("--resource"), resource);
     assert.equal(JSON.parse(arg("--static-oauth-client-metadata")).scope, scopes.join(" "));

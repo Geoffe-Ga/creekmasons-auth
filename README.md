@@ -102,3 +102,22 @@ The setup pages at `/connect/claude/macro` and `/connect/claude/iron` check the 
 The pilot defaults to Clerk Development. On the separate production deployment, set `PILOT_CLERK_ENVIRONMENT=production`, the matching live keys, the exact production `PILOT_CLERK_ISSUER`, and `PILOT_PRODUCTION_STATE_PATH` on a fresh persistent volume. Set fresh recipient and private service keys and the production administrator’s Clerk subject. Staging invite codes and Clerk user IDs belong to the development deployment.
 
 Before routing workshop traffic, verify the Clerk domain and TLS, register the two workshop resource URLs and pre-register each product's client metadata URL with its product scopes in the Production instance. Check `/connect/openclaw/macro` and `/connect/openclaw/iron` on the production account host. Set the same production issuer in the corresponding product services. Complete a fresh invite, browser consent and live tool-list test on that deployment.
+
+### Six additional Workshop products
+
+Freedom, Gumption, Habit, Mood, Shoppin and Wavelength use the same invite and
+revocation flow in staging. For each lowercase product name, configure
+`PILOT_<PRODUCT>_RESOURCE_URL` as
+`https://geoffe-gallinger.com/workshop/<product>-goblin/mcp` and
+`PILOT_<PRODUCT>_CLIENT_ID` as the auth deployment’s
+`/oauth/clients/<product>-openclaw.json` URL. Supply an independent random
+32-byte `CREEKMASONS_<PRODUCT>_SERVICE_KEY` to the account and matching product
+services via a Railway variable reference.
+
+Register each resource in Clerk Development. Pre-register the product’s
+`-openclaw.json` and `-local.json` clients and give each its advertised scopes.
+Add the same scopes to Claude’s published identity for hosted Claude access.
+The scopes are `<product>:read` and `<product>:write`. Wavelength uses
+only `wavelength:read`. Each local client metadata document publishes its own
+loopback callback. Confirm the connector setup page, then redeem a product invite
+and list tools with the intended client.
