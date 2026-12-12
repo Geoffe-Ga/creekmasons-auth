@@ -1,6 +1,12 @@
 export const pilotProducts = {
-  macro: { name: "Macro Goblin", scopes: ["nutrition:read", "nutrition:write"] },
-  iron: { name: "Iron Goblin", scopes: ["workouts:read", "workouts:write"] },
+  macro: { name: "Macro Goblin", scopes: ["nutrition:read", "nutrition:write"], callbackPort: 18461 },
+  iron: { name: "Iron Goblin", scopes: ["workouts:read", "workouts:write"], callbackPort: 18462 },
+  freedom: { name: "Freedom Goblin", scopes: ["freedom:read", "freedom:write"], callbackPort: 18463 },
+  gumption: { name: "Gumption Goblin", scopes: ["gumption:read", "gumption:write"], callbackPort: 18464 },
+  habit: { name: "Habit Goblin", scopes: ["habit:read", "habit:write"], callbackPort: 18465 },
+  mood: { name: "Mood Goblin", scopes: ["mood:read", "mood:write"], callbackPort: 18466 },
+  shoppin: { name: "Shoppin Goblin", scopes: ["shoppin:read", "shoppin:write"], callbackPort: 18467 },
+  wavelength: { name: "Wavelength Goblin", scopes: ["wavelength:read"], callbackPort: 18468 },
 } as const;
 
 export type PilotProduct = keyof typeof pilotProducts;
@@ -8,7 +14,7 @@ export type PilotProduct = keyof typeof pilotProducts;
 export const hostedClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 
 export function isPilotProduct(value: unknown): value is PilotProduct {
-  return value === "macro" || value === "iron";
+  return typeof value === "string" && Object.hasOwn(pilotProducts, value);
 }
 
 function isHttpsUrl(value: string, path: string) {
@@ -64,5 +70,3 @@ export function isInviteOwner(subject: string | null, issuer: string | undefined
   return !!issuer && issuer === process.env.PILOT_CLERK_ISSUER
     && !!owner && /^user_[a-zA-Z0-9]+$/.test(owner) && subject === owner;
 }
-
-export const localCallbackPorts = { macro: 18461, iron: 18462 } as const;

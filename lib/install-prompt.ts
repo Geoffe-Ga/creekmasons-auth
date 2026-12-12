@@ -1,4 +1,4 @@
-import { localCallbackPorts, pilotProducts, type PilotProduct } from "./pilot-config.ts";
+import { pilotProducts, type PilotProduct } from "./pilot-config.ts";
 
 import type { ConnectorSetupStatus } from "./connector-setup.ts";
 
@@ -15,7 +15,7 @@ export function installPrompt(product: PilotProduct, connection: Connection, tim
   };
   const local = {
     command: "npx",
-    args: ["-y", "mcp-remote@0.18.0", connection.resource, String(localCallbackPorts[product]),
+    args: ["-y", "mcp-remote@0.18.0", connection.resource, String(pilotProducts[product].callbackPort),
       "--host", "127.0.0.1", "--transport", "http-only", "--resource", connection.resource,
       "--client-metadata-url", connection.localClientId,
       "--static-oauth-client-metadata", JSON.stringify({ scope: scopes.join(" ") })],

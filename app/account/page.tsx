@@ -1,7 +1,7 @@
 import { UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
-import { pilotConfig } from "@/lib/pilot-config";
+import { pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { Suspense } from "react";
 
 async function AccountContent() {
@@ -16,7 +16,7 @@ async function AccountContent() {
         <h1>Your account</h1>
         <p>You’re signed in to Creekmasons. Use the account menu to manage your profile or sign out.</p>
         <UserButton showName />
-        {(pilotConfig("macro") || pilotConfig("iron")) && <p><Link href="/account/pilot">Your Goblin pilots</Link></p>}
+        {(Object.keys(pilotProducts) as PilotProduct[]).some(product => pilotConfig(product)) && <p><Link href="/account/pilot">Your Goblin pilots</Link></p>}
       </div>
     </div>
   );
