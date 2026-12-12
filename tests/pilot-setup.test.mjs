@@ -28,11 +28,11 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
     const issuer = "https://fixture.clerk.accounts.dev";
     const clientId = `https://accounts.example.test/oauth/clients/${product}-openclaw.json`;
     const localClientId = `https://accounts.example.test/oauth/clients/${product}-local.json`;
-    const prompt = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "Europe/Paris", true, "configured");
+    const prompt = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "Europe/Paris", true, "configured", "configured");
     assert.ok(prompt.indexOf("• In hosted Claude") < prompt.indexOf("• If you are OpenClaw"));
     assert.ok(prompt.includes("Use Claude’s published identity"));
     assert.ok(prompt.includes(`name ${product}-goblin and remote MCP URL ${resource}`));
-    const held = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "Europe/Paris", false, "configured");
+    const held = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "Europe/Paris", false, "configured", "configured");
     assert.ok(held.includes(`https://accounts.example.test/connect/claude/${product}`));
     assert.ok(held.includes("If setup is pending"));
     assert.ok(!held.includes("Add custom connector"));
@@ -56,10 +56,17 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
     assert.ok(prompt.includes("Never ask me for an authorization code or a callback URL in chat"));
     assert.ok(prompt.includes(`openclaw mcp probe ${product}-goblin --json`));
     for (const status of ["unknown", "unregistered", "scopes"]) {
-      const pending = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "UTC", true, status);
+      const pending = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "UTC", true, status, "configured");
       assert.ok(pending.includes(`/connect/openclaw/${product}`));
       assert.ok(!pending.includes(`openclaw mcp login ${product}-goblin`));
       assert.ok(!pending.includes(clientId));
+    }
+    for (const status of ["unregistered", "admission", "metadata", "scopes", "unknown"]) {
+      const localHeld = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "UTC", true, "configured", status);
+      assert.ok(localHeld.includes("confirm local client availability"));
+      assert.ok(!localHeld.includes("mcp-remote"));
+      assert.ok(!localHeld.includes(localClientId));
+      assert.ok(localHeld.includes(`openclaw mcp probe ${product}-goblin --json`));
     }
     const [openClaw, bridge] = [...prompt.matchAll(/^\{[\s\S]*?^\}/gm)].map(m => JSON.parse(m[0]));
     assert.deepEqual(openClaw[`${product}-goblin`], {
