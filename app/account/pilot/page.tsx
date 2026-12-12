@@ -24,17 +24,18 @@ async function Pilot() {
       {enabled.map(async ({ product, config }) => {
         const grant = loadGrant(config.path, product, config.issuer, userId);
         const { name } = pilotProducts[product];
-        const [claude, openClaw] = grant ? await Promise.all([
+        const [claude, openClaw, local] = grant ? await Promise.all([
           connectorSetupStatus(product, hostedClaudeClientId),
           connectorSetupStatus(product, config.clientId),
-        ]) : ["unknown", "unknown"] as const;
+          connectorSetupStatus(product, config.localClientId),
+        ]) : ["unknown", "unknown", "unknown"] as const;
         return (
           <section key={product} className="sheet">
             <h2>{name}</h2>
             {grant ? (
               <>
                 <p className="account-zone">Time zone · {grant.time_zone}</p>
-                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, claude === "configured", openClaw)} />
+                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, claude === "configured", openClaw, local)} />
                 <p><Link href={`/connect/openclaw/${product}`}>Check OpenClaw setup</Link></p>
                 <Link href={`/connect/claude/${product}`}>Set up in hosted Claude</Link>
               </>

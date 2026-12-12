@@ -4,7 +4,7 @@ import type { ConnectorSetupStatus } from "./connector-setup.ts";
 
 type Connection = { production: boolean; issuer: string; resource: string; clientId: string; localClientId: string };
 
-export function installPrompt(product: PilotProduct, connection: Connection, timeZone: string, claudeConfigured: boolean, openClawStatus: ConnectorSetupStatus) {
+export function installPrompt(product: PilotProduct, connection: Connection, timeZone: string, claudeConfigured: boolean, openClawStatus: ConnectorSetupStatus, localStatus: ConnectorSetupStatus) {
   const { name, scopes } = pilotProducts[product];
   const slug = `${product}-goblin`;
   const openClaw = {
@@ -40,6 +40,11 @@ ${JSON.stringify({ [slug]: openClaw }, null, 2)}
 Start a fresh openclaw mcp login ${slug} on that machine. Check that the authorization endpoint belongs to ${connection.issuer} and that redirect_uri is http://127.0.0.1:18789/oauth/mcp/callback. If it points to port 8989, the CLI selected its offline callback. Stop this attempt and check the Gateway before starting a new login. Keep the Gateway running while I approve in the browser. Let OpenClaw receive and exchange the callback. Never ask me for an authorization code or a callback URL in chat. Once the Gateway confirms login, run openclaw mcp probe ${slug} --json and list the returned tool names.`
     : `Open the product’s OpenClaw setup page at ${openClawPage}. ${openClawStatus === "unknown" ? "The pilot could not check the client registration." : "The client's registration, metadata, or required permissions still need administrator setup."} Stop before changing configuration or starting OAuth. Resume after the page confirms readiness.`;
 
+  const localSetup = localStatus === "configured"
+    ? `If this is a local agent such as Cursor or Codex CLI that can persist a user-level stdio MCP configuration and launch it on my computer, use this command and argument array for ${slug}. Use the host’s own configuration format.
+${JSON.stringify(local, null, 2)}`
+    : `If this is a local agent such as Cursor or Codex CLI, its OAuth client for ${name} is pending setup. Wait for the pilot administrator to confirm local client availability before editing settings or starting OAuth.`;
+
   return `First identify the host running this chat and the connector capabilities it actually exposes. Do this before editing settings, running commands or starting OAuth.${dot}
 
 I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. The configured Creekmasons issuer is ${connection.issuer}. ${connection.production ? "This deployment uses Clerk Production. " : "This pilot uses Clerk Development. If I need Production, stop here before login. "}Choose one applicable path below. If you cannot identify a matching host and capability, stop and tell me what is missing. Keep all existing MCP servers and settings intact. If ${slug} already exists, check its URL and tools before making any changes. Ask me before replacing a conflicting entry.
@@ -48,8 +53,7 @@ I want to connect ${name} as ${slug}. My Creekmasons account uses ${timeZone}. T
 
 • If you are OpenClaw, follow these instructions. ${gateway}
 
-• If this is a local agent such as Cursor or Codex CLI that can persist a user-level stdio MCP configuration and launch it on my computer, use this command and argument array for ${slug}. Use the host’s own configuration format.
-${JSON.stringify(local, null, 2)}
+• ${localSetup}
 
 Let me complete OAuth in my browser with the Creekmasons account that redeemed my invite. Keep credentials in the connector’s store and out of chat. Report success only after listing actual tools from ${name} through this host. Include the tool names you received. If listing fails, report the step reached.`;
 }
