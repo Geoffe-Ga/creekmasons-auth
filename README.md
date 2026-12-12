@@ -121,3 +121,17 @@ The scopes are `<product>:read` and `<product>:write`. Wavelength uses
 only `wavelength:read`. Each local client metadata document publishes its own
 loopback callback. Confirm the connector setup page, then redeem a product invite
 and list tools with the intended client.
+
+After creating the eleven custom scope keys in the Development instance’s
+**OAuth applications → Scopes** tab, run the following on the staging auth service.
+The first command reports admission, scopes and metadata status for all 13
+clients. The second applies the required assignments and verifies each result.
+Both use the authenticated service environment. Existing scope assignments on
+the shared Claude client are preserved.
+
+```sh
+node scripts/workshop-clients.mjs
+node scripts/workshop-clients.mjs --apply
+```
+
+[Clerk custom scopes](https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth#custom-scopes) · [Clerk Backend API specification](https://github.com/clerk/openapi-specs/blob/main/bapi/2026-08-20.yml)
