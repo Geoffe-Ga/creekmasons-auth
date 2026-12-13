@@ -1,14 +1,20 @@
-// Run on the pilot auth service with its existing Development instance key.
+// Run on the account service, in that service's own environment: it reads and
+// changes the Clerk instance whose keys the service holds. Nothing here prints a key.
 import { hostedClaudeClientId, pilotConfig, pilotProducts } from "../lib/pilot-config.ts";
 
-const products = ["freedom", "gumption", "habit", "mood", "shoppin", "wavelength"];
-
-function targets() {
+// The Production instance is read or changed only when the caller names it.
+export function targets(live = false) {
   const clients = new Map();
   const hostedScopes = [];
-  for (const product of products) {
+  for (const product of Object.keys(pilotProducts)) {
     const config = pilotConfig(product);
-    if (!config || config.production) throw new Error(`Development pilot configuration required for ${product}`);
+    if (!config) throw new Error(`Pilot configuration required for ${product}`);
+    if (config.production && !live) {
+      throw new Error("This service uses the Production instance. Pass --production to read or change it.");
+    }
+    if (!config.production && live) {
+      throw new Error("This service uses the Development instance. Run without --production.");
+    }
     const scopes = pilotProducts[product].scopes;
     clients.set(config.clientId, scopes);
     clients.set(config.localClientId, scopes);
@@ -71,7 +77,7 @@ export async function reconcile(clientId, wanted, apply, api = request) {
 
 if (import.meta.main) {
   const apply = process.argv.includes("--apply");
-  const clients = targets();
+  const clients = targets(process.argv.includes("--production"));
   for (const [client, scopes] of clients) {
     try {
       const status = await reconcile(client, scopes, apply);

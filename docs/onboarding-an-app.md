@@ -138,4 +138,4 @@ Then a person checks, in a real browser: sign in from the app and land back in i
 
 ## Apps that are not web pages
 
-An MCP server, or any client that signs in with OAuth and not with a browser session, is a different integration: OAuth clients, scopes and consent, registered in Clerk. The MCP pilot on the `codex/macro-pilot-staging` branch does that on the Development instance. This guide does not cover it.
+An MCP server, or any client that signs in with OAuth and not with a browser session, is a different integration: OAuth clients, scopes and consent, registered in Clerk, and an invitation in place of a plan. This guide does not cover it. The eight Workshop MCP servers work that way: see [Moving the Workshop MCP servers to Production sign-in](runbooks/pilot-production.md), which also outlines adding another one.

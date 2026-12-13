@@ -1,0 +1,196 @@
+# Moving the Workshop MCP servers to Production sign-in
+
+The eight Workshop MCP servers (the "goblins": Macro, Iron, Freedom, Gumption, Habit, Mood, Shoppin, Wavelength) were first run as a pilot against the Clerk **Development** instance, behind a staging copy of this app. This runbook moves them to the **Production** instance and to `auth.geoffe-gallinger.com`, and says how to go back.
+
+Read [the production runbook](production.md) first: it says what runs where.
+
+## State on 2026-12-13
+
+**Not moved yet.** The goblins still use Development sign-in through `creekmasons-auth-staging.up.railway.app`. Everything below marked *prepared* exists on a branch or as a local commit and has changed nothing that is running. This section is rewritten when a step is done.
+
+| Piece | State |
+| --- | --- |
+| Pilot code in this repository | *Prepared*: merged with `main` on the branch `claude/optimistic-newton-p179l5`. 40 of 40 tests pass and the app builds. Not on `main`. |
+| Gateway change in the six newer goblins | *Prepared*: one commit in each repository, not pushed. |
+| Storage volume and pilot variables on the production account service | Not done. |
+| Clerk Production: MCP servers, scopes, clients | Not done. Production has no MCP server, scope or client registered. |
+| Each goblin's three variables | Not done. |
+
+## How a request is checked
+
+Knowing the path makes every step below obvious.
+
+1. A client (Claude, OpenClaw, or a local connector) asks a goblin for its tools at `https://geoffe-gallinger.com/workshop/<product>-goblin/mcp`.
+2. The goblin answers 401 and points at its metadata, which names the Clerk instance that issues tokens (`CLERK_ISSUER`).
+3. The client sends the person to Clerk. They sign in, agree, and the client gets an opaque access token (`oat_…`) whose audience is that goblin's address.
+4. The client calls the goblin with the token. **The goblin cannot read the token.** It sends it to this app: `POST /api/internal/pilot/<product>/authorize`, with the product's service key.
+5. This app asks Clerk whether the token is real, checks its audience and client, and checks that the person holds an invitation that has not been taken back. It answers with an account ID and the scopes.
+6. The goblin runs the tool in that account's own data.
+
+So whichever copy of this app a goblin calls decides which Clerk instance it uses. Moving a goblin is three variables on its service: the issuer it advertises, the address of this app, and the service key they share.
+
+## What has to be true
+
+In this order. Each step can be checked before the next.
+
+### 1. The pilot code is on `main`
+
+It lives only on the staging branch today. Merged, it does nothing until its variables are set: a product whose settings are missing or wrong does not exist (`pilotConfig`, `lib/pilot-config.ts`).
+
+### 2. The production account service has a volume and the pilot variables
+
+Invitations and connections are kept in one SQLite file, so the service needs a volume and exactly one replica. A service with a volume stops for a few seconds on each deploy, because the old copy must let go of the volume first. Sign-in to Workshop apps does not pass through this app, so that gap only affects the account pages and the goblins.
+
+Mount the volume at `/data`. Then set:
+
+| Variable | Value |
+| --- | --- |
+| `PILOT_CLERK_ENVIRONMENT` | `production` |
+| `PILOT_PRODUCTION_STATE_PATH` | `/data/pilot-production.sqlite3` |
+| `PILOT_CLERK_ISSUER` | `https://clerk.geoffe-gallinger.com` |
+| `PILOT_OWNER_SUBJECT` | The owner's **Production** user ID (`user_…`). Only this account can issue and take back invitations. |
+| `PILOT_RECIPIENT_KEY` | A new random secret, at least 32 characters. Never the staging one. |
+| `PILOT_<PRODUCT>_RESOURCE_URL` | `https://geoffe-gallinger.com/workshop/<product>-goblin/mcp` |
+| `PILOT_<PRODUCT>_CLIENT_ID` | `https://auth.geoffe-gallinger.com/oauth/clients/<product>-openclaw.json` |
+| `CREEKMASONS_<PRODUCT>_SERVICE_KEY` | A new random secret for each product, at least 32 characters, different from every other. |
+
+`<PRODUCT>` is the product in capitals: `MACRO`, `IRON`, `FREEDOM`, `GUMPTION`, `HABIT`, `MOOD`, `SHOPPIN`, `WAVELENGTH`. Do not set `PILOT_STATE_PATH` here: production mode refuses to start a product if the two paths are the same, so that a live instance can never open staging's invitations.
+
+Generate each secret where it is used (`openssl rand -hex 32`) and never print or paste one into a chat, an issue or a log. The same service key goes on the matching goblin in step 5. The two services are in different Railway projects, so a variable reference cannot carry it: it is set as a value on both sides.
+
+**Check:** `https://auth.geoffe-gallinger.com/oauth/clients/macro-openclaw.json` answers 200 with a JSON document, and the same for each product. A 404 means that product's settings are wrong.
+
+### 3. Clerk Production knows the goblins
+
+Four things, and the order matters because Clerk fetches each client document when it is registered.
+
+1. **The eight MCP server addresses.** An agent with the Clerk tools can do this (`configure_mcp_server`, one call per address). The first one also switches on the audience claim and client registration by metadata document, and sets the refresh token grace period to 30 seconds.
+2. **The fifteen scopes.** The owner, in the Dashboard. See [the owner's steps](#the-owners-steps-in-the-clerk-dashboard).
+3. **The seventeen clients.** Each product has two (`-openclaw.json` and `-local.json` under `/oauth/clients/`), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
+
+   ```sh
+   node scripts/workshop-clients.mjs --production          # report only
+   node scripts/workshop-clients.mjs --production --apply  # register, then report
+   ```
+
+   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It never prints a key. Without `--production` it refuses to read or change a Production instance. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
+4. **Only registered clients are let in.** The owner, in the Dashboard.
+
+Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts three client IDs for each product and nothing else), so the switch is a second lock and not the only one.
+
+**Check:** `https://auth.geoffe-gallinger.com/connect/openclaw/<product>` says sign-in uses Clerk Production and shows the connection steps, and `/connect/claude/<product>` shows them too. Either page says in words what is missing when a client is not registered, not allowed, or lacks a scope. Both pages are public and show nothing private.
+
+### 4. The six newer goblins can call an address outside their own Railway project
+
+Macro and Iron already read this app's address from `CREEKMASONS_PRIVATE_ORIGIN`. The other six had one private address written into `gateway.py`. The change makes them read the same variable, call an HTTPS address with the certificate verified, and refuse plain HTTP anywhere but Railway's private network (the token and the service key travel on that connection).
+
+Four of them (Freedom, Gumption, Mood, Shoppin) are built on Node's slim image, which contains no CA certificates. Without `ca-certificates` in the image every HTTPS call fails verification and every request is answered 503, while the health check stays green. The change adds the package. Habit and Wavelength are built on Python's image, which has them.
+
+Merged with the variable unset, a goblin behaves exactly as before.
+
+### 5. Each goblin gets three variables
+
+Set these on the goblin's service in the `creekmasons-pilot` Railway project. One goblin at a time: the others keep working on staging.
+
+| Goblin | Issuer | Address of this app | Service key |
+| --- | --- | --- | --- |
+| Macro | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | `CREEKMASONS_MACRO_SERVICE_KEY` |
+| Iron | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | `CREEKMASONS_IRON_SERVICE_KEY` |
+| The other six | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | `WORKSHOP_SERVICE_KEY` |
+
+- Issuer: `https://clerk.geoffe-gallinger.com`
+- Address of this app: `https://auth.geoffe-gallinger.com`
+- Service key: the value set for that product in step 2.
+
+**Before changing a service, write down what its three variables hold now.** On staging the issuer and the key are references to the staging account service (for example `${{creekmasons-auth.PILOT_CLERK_ISSUER}}`), which are not secrets and are what going back needs.
+
+**Check, with no account needed:** send the goblin a token that cannot be real.
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+  -H 'Authorization: Bearer oat_not_a_real_token' -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+  https://geoffe-gallinger.com/workshop/<product>-goblin/mcp
+```
+
+- **401** means the whole path works: the goblin reached this app over HTTPS, the service key matched, and Clerk Production said the token is not real.
+- **503** means the goblin could not get an answer: wrong address, wrong service key (this app answers 404 to a key it does not know), or no CA certificates in the image.
+
+Then read `https://geoffe-gallinger.com/.well-known/oauth-protected-resource/workshop/<product>-goblin/mcp`: `authorization_servers` must hold `https://clerk.geoffe-gallinger.com` and nothing else.
+
+### 6. A person tries it
+
+No machine can do this part. As the owner, on Production:
+
+1. Open `https://auth.geoffe-gallinger.com/account/pilot`, issue an invitation for a product to your own address, and redeem it.
+2. Connect a client (the page gives the settings), sign in when Clerk asks, and agree.
+3. List the goblin's tools and call one.
+4. Take the invitation back and confirm the next call is refused.
+
+Until someone has done this, say that it has not been done.
+
+### 7. The links
+
+Anything that sent people to `creekmasons-auth-staging.up.railway.app/account/pilot` now sends them to `https://auth.geoffe-gallinger.com/account/pilot`. The personal site is one such place.
+
+## The owner's steps in the Clerk Dashboard
+
+Open the Clerk Dashboard, choose the application, then the **Production** instance. Check the instance twice: Development looks the same and already has all of this.
+
+1. **Create the scopes.** Under **OAuth applications → Scopes**, add these fifteen keys, spelled exactly:
+
+   ```text
+   nutrition:read   nutrition:write
+   workouts:read    workouts:write
+   freedom:read     freedom:write
+   gumption:read    gumption:write
+   habit:read       habit:write
+   mood:read        mood:write
+   shoppin:read     shoppin:write
+   wavelength:read
+   ```
+
+   Macro uses the `nutrition` pair and Iron the `workouts` pair. Wavelength has no write scope.
+
+2. **Say when that is done**, so the clients can be registered (step 3.3 above). If you would rather do that by hand: **OAuth applications → Add application → Pre-register CIMD client**, once for each of the seventeen addresses, giving each its product's scopes and Claude's all fifteen, and check that each says its metadata was fetched.
+
+3. **Let in registered clients only.** In the OAuth applications settings, restrict client registration by metadata document to pre-registered clients, and block clients that are allowed implicitly. Development has both on; make Production match. (These are the settings Clerk's tools report as `client_id_metadata_documents_only_allow_pre_registered_clients` and `client_id_metadata_documents_block_implicitly_allowed_clients`. The Dashboard's wording was not visible when this was written.)
+
+Leave dynamic client registration off, and leave Google, Discord and Facebook sign-in off until each has its own credentials.
+
+## What happens to people who signed up on staging
+
+- Their Development account is not a Production account. They sign up again on Production.
+- Their invitation does not carry over. Invitations are kept per deployment, and production mode will not open staging's file. The owner issues a new one.
+- Their client has to connect again, because the goblin now names a different Clerk instance.
+- **Their goblin data starts empty.** A goblin files data under the account ID this app gives out, and the production store gives out new ones. Nothing is deleted: the old data stays on the goblin's volume under the old ID, and the staging account service still knows which ID was whose.
+
+On 2026-12-13 the Development instance had one user, the owner.
+
+Carrying one person's data across is possible in principle (give their new Production account the old account ID before they first connect) but nothing does it and it has never been tried. Do not delete the staging account service or its volume while anyone might want their old data: it is the only record of which ID belonged to whom.
+
+## Going back
+
+One goblin at a time, and only its three variables:
+
+1. Put back what they held before step 5. For the six newer goblins: `CLERK_ISSUER` and `WORKSHOP_SERVICE_KEY` back to their references to the staging account service, and `CREEKMASONS_PRIVATE_ORIGIN` removed. For Macro and Iron: all three back to their earlier values.
+2. The service deploys again and uses staging, with the data and connections it had there.
+
+Nothing else needs undoing for a goblin to work on staging again. The registrations on Clerk Production and the variables on the production account service can stay: they do nothing for a goblin that does not call them.
+
+## Adding another MCP server later
+
+An outline, not a recipe: check each point against the code before relying on it.
+
+1. Add the product to `pilotProducts` in `lib/pilot-config.ts`: its name, its scopes, and a local callback port no other product uses. Nothing else in this app names products.
+2. Its address must be `https://geoffe-gallinger.com/workshop/<product>-goblin/mcp`: `pilotConfig` accepts no other shape. The personal site routes that path to the ingress service, which needs to know the product too. Both are outside this repository.
+3. The server serves its protected-resource metadata, answers a request with no token with 401 and a `WWW-Authenticate` header, and sends every token to `POST /api/internal/pilot/<product>/authorize` on this app with the `X-Creekmasons-Service-Key` header. Anything but 200 is a refusal. It keeps each account's data under the `account_id` in the answer and allows only the scopes in the answer. The `gateway.py` the six newer goblins share does all of this.
+4. Then the same steps as above for one product: its three variables here, its address, scopes and two clients on Clerk (plus its scopes on Claude's client), and its three variables on the server.
+
+## What an agent may do here
+
+- Read anything.
+- Change a goblin's variables, this service's variables or volume, or anything on Clerk Production **only when the owner has asked for that change**. A volume costs money, however little: that needs its own yes.
+- Never see, print, copy or store a Clerk secret key, a service key or the recipient key. Generate keys inside the command that sets them.
+- Never change the Development instance or the staging account service: going back depends on them.
+- Never say a person tried the sign-in unless a person did.

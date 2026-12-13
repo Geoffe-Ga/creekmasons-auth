@@ -11,6 +11,7 @@ Clerk authenticates the shared identity. Each product owns its access grants and
 | [Putting an app behind the Workshop account](docs/onboarding-an-app.md) | Add an app to the shared sign-in: the token checks, the redirect allowlist and what to ask the owner for |
 | [Granting access without payment](docs/granting-access.md) | Make the owner's own account, and let beta testers in |
 | [Production runbook](docs/runbooks/production.md) | See where this app runs, how it is configured and what is left before it is live |
+| [Moving the Workshop MCP servers to Production sign-in](docs/runbooks/pilot-production.md) | Move the goblins off the staging pilot: each step, the owner's part in the Clerk Dashboard, the checks and how to go back |
 | [ADR 0001](docs/adr/0001-workshop-membership-with-clerk-billing.md), [ADR 0002](docs/adr/0002-access-the-owner-grants.md) | Understand why: paid membership (proposed), and access the owner gives (accepted). |
 
 ## Local development
@@ -191,12 +192,15 @@ only `wavelength:read`. Each local client metadata document publishes its own
 loopback callback. Confirm the connector setup page, then redeem a product invite
 and list tools with the intended client.
 
-After creating the eleven custom scope keys in the Development instance’s
-**OAuth applications → Scopes** tab, run the following on the staging auth service.
-The first command reports admission, scopes and metadata status for all 13
-clients. The second applies the required assignments and verifies each result.
-Both use the authenticated service environment. Existing scope assignments on
-the shared Claude client are preserved.
+After creating the custom scope keys in the instance’s
+**OAuth applications → Scopes** tab (fifteen across the eight products), run the
+following on the account service. The first command reports admission, scopes and
+metadata status for all 17 clients: two for each product, and Claude’s. The second
+applies the required assignments and verifies each result. Both use the
+authenticated service environment. Existing scope assignments on the shared Claude
+client are preserved. On a service that uses the Production instance, add
+`--production` to both: without it the script refuses to read or change that
+instance.
 
 ```sh
 node scripts/workshop-clients.mjs
