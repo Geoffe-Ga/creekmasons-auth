@@ -95,6 +95,22 @@ test("accepted values are rewritten to their normalized form", () => {
   assert.equal(sanitizeReturnQuery(query, []), "redirect_url=%2Fpricing&other=x");
 });
 
+test("an absolute URL whose path starts with two slashes is rejected", () => {
+  // A router that drops the origin of a same-site URL is left with
+  // `//evil.test/x`, which a browser reads as another site.
+  for (const attack of [
+    `${warmly}//evil.test/x`,
+    `${warmly}//evil.test`,
+    `${warmly}/.//evil.test/x`,
+    `${warmly}/a/..//evil.test`,
+    "https://auth.example.test//evil.test/x?y=1#z",
+  ]) {
+    assert.equal(safeReturnUrl(attack, allowed), undefined, attack);
+  }
+  assert.equal(safeReturnUrl(`${warmly}/a//b`, allowed), `${warmly}/a//b`);
+  assert.equal(safeReturnUrl(`${warmly}/`, allowed), `${warmly}/`);
+});
+
 test("a path that normalizes to a protocol-relative URL is rejected", () => {
   for (const attack of [
     "/.//evil.test",

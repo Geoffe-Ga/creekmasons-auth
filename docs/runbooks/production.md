@@ -30,8 +30,8 @@ Done:
 
 Not done:
 
-- **Social sign-in.** Google, Discord and Facebook are switched on in Production but have no credentials there. Production does not use Clerk's shared development credentials, so each needs the owner's own OAuth app, or should be switched off until it has one.
-- **Paths.** The Production instance has no sign-in or sign-up path set, so Clerk's own redirects go to the Account Portal and not to this app.
+- **Social sign-in.** Google, Discord and Facebook are switched off in Production, on the owner's word (read back at 03:24 UTC). Production does not use Clerk's shared development credentials, so each needs the owner's own OAuth app and its credentials before it is switched on again.
+- **Paths.** The Production instance has no sign-in or sign-up path set, so Clerk's own redirects go to the Account Portal and not to this app. Before pointing them here, add Clerk's own origin (`https://clerk.geoffe-gallinger.com`) to `WORKSHOP_RETURN_ORIGINS`: an OAuth sign-in sends the person to `/sign-in` with a return address on that host, and the allowlist would drop it.
 - **Billing.** Off in Production: no plan, no feature, no Stripe account. `/pricing` says membership is not on sale while `WORKSHOP_MEMBERSHIP_OPEN` is unset.
 - **The checks a person does.** See [Checks after a change](#checks-after-a-change). Nobody has recorded doing them.
 
@@ -50,6 +50,7 @@ Rules:
 - The two Clerk keys are a pair from one instance. Change both in one deploy. Railway holds variable changes until you press **Deploy**, so edit both first. A `pk_live_` key with an `sk_test_` key fails every sign-in.
 - `NEXT_PUBLIC_*` values are fixed when the app is built. Railway rebuilds on a variable change, so nothing more is needed.
 - An agent never sees, copies or types a Clerk secret key. Clerk's tools do not return one, and no agent asks for it in a chat.
+- `WORKSHOP_RETURN_ORIGINS` must list this app's own public origin. Behind Railway's proxy the app sees itself as `localhost`, so without the entry its own absolute return addresses are dropped and people land on `/account`. An entry that is not an exact origin is ignored without a warning: check the spelling.
 
 ## DNS for the account app
 
@@ -64,7 +65,7 @@ On Cloudflare, set the CNAME to **DNS only**. Railway issues the certificate its
 
 ## What is left
 
-1. **Decide social sign-in.** Either create the OAuth apps and enter their credentials in the Production instance, or switch the three providers off there. Until then their buttons fail.
+1. **Social sign-in, when wanted.** Create the OAuth apps, enter their credentials in the Production instance, then switch each provider on.
 2. **Do the checks a person does**, below.
 3. **Later, each on the owner's word:** set the Production instance's paths to this app's `/sign-in` and `/sign-up`; turn Billing on, connect Stripe and create the plan; then set `WORKSHOP_MEMBERSHIP_OPEN=true`.
 

@@ -93,7 +93,8 @@ export function clerkRedirectAllowlist(allowedOrigins: readonly string[]): strin
  *
  * The checks run on the normalized form, because that is what is returned: the
  * parser removes dot segments, so `/.//evil.example` becomes `//evil.example`,
- * which a browser reads as another site.
+ * which a browser reads as another site. An absolute URL is refused for the same
+ * path, whatever its origin.
  */
 export function safeReturnUrl(
   value: string | undefined,
@@ -119,6 +120,9 @@ export function safeReturnUrl(
   if (url.username || url.password) return undefined;
   // `blob:https://host/x` reports the origin of the URL inside it.
   if (!WEB_PROTOCOLS.has(url.protocol)) return undefined;
+  // A client router that drops the origin of a same-site URL would be left
+  // with `//evil.example/x`.
+  if (url.pathname.startsWith("//")) return undefined;
   return allowedOrigins.includes(url.origin) ? url.href : undefined;
 }
 
