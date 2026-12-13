@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { hasClerkConfiguration } from "@/lib/clerk-config";
+import { clerkAllowedRedirectOrigins } from "@/lib/return-guard";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             signUpUrl="/sign-up"
             signInFallbackRedirectUrl="/account"
             signUpFallbackRedirectUrl="/account"
+            allowedRedirectOrigins={clerkAllowedRedirectOrigins()}
           >
             {content}
           </ClerkProvider>

@@ -1,3 +1,4 @@
+import { WorkshopMembership } from "./membership";
 import { UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { Suspense } from "react";
@@ -13,6 +14,7 @@ async function AccountContent() {
       <div>
         <h1>Your account</h1>
         <p>You’re signed in to Creekmasons. Use the account menu to manage your profile or sign out.</p>
+        <WorkshopMembership />
         <UserButton showName />
       </div>
     </div>
