@@ -22,12 +22,12 @@ Done:
 - **Clerk Production DNS.** All of Clerk's records for `geoffe-gallinger.com` verify, and its certificates for `clerk.` and `accounts.` are issued.
 - **Clerk Production session token.** Two custom claims: `"email_verified": "{{user.email_verified}}"` and `"workshop": "{{user.public_metadata.workshop}}"`. Token lifetime is 60 seconds.
 - **Clerk Production sign-up.** Open to anyone, email required and verified at sign-up, password required with at least 15 characters, email codes on. An account alone opens no app.
-- **Railway.** The custom domain `auth.geoffe-gallinger.com` is on the production service.
+- **Railway.** The custom domain `auth.geoffe-gallinger.com` is on the production service. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` holds the Production key and `WORKSHOP_RETURN_ORIGINS` is set. Both were saved without a deploy, so the running build does not have them yet.
 
 Not done:
 
 - **DNS for `auth.geoffe-gallinger.com`.** Railway has not seen its two records yet, so there is no certificate.
-- **Live keys.** The production service still holds the Development instance's keys (`pk_test_…`, `sk_test_…`). Until both are changed, anyone who reaches it signs in to Development.
+- **The live secret key.** `CLERK_SECRET_KEY` on the production service is still the Development instance's (`sk_test_…`), and the running build is still the Development one. Only the owner can paste the Production key. Saving it deploys the service with the matching pair. A deploy before that, for example after a merge to `main`, would pair a Production publishable key with a Development secret key, and sign-in would fail until the secret key is in.
 - **Social sign-in.** Google, Discord and Facebook are switched on in Production but have no credentials there. Production does not use Clerk's shared development credentials, so each needs the owner's own OAuth app, or should be switched off until it has one.
 - **Paths.** The Production instance has no sign-in or sign-up path set, so Clerk's own redirects go to the Account Portal and not to this app.
 - **Billing.** Off in Production: no plan, no feature, no Stripe account. `/pricing` says membership is not on sale while `WORKSHOP_MEMBERSHIP_OPEN` is unset.
@@ -65,13 +65,13 @@ On Cloudflare, set the CNAME to **DNS only**. Railway issues the certificate its
 
 1. **Add the two DNS records.** Wait until Railway shows the domain as verified and the certificate as issued.
 2. **Decide social sign-in.** Either create the OAuth apps and enter their credentials in the Production instance, or switch the three providers off there. Until then their buttons fail.
-3. **Switch the keys.** In Railway, on the production service, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to the Production instance's pair and set `WORKSHOP_RETURN_ORIGINS`, then deploy once.
+3. **Paste the secret key.** The owner copies the Production instance's secret key from the Clerk Dashboard's **API keys** page into `CLERK_SECRET_KEY` on the production service in Railway, and deploys. The other variables are already there.
 4. **Check** with the list below.
 5. **Sign up** as the owner on Production, then grant that account `["*"]`. See [Granting access](../granting-access.md).
 6. **Merge** the pull requests that add the return-URL allowlist, the membership pages and granted access, here and in each app. Until Warmly's is merged and deployed, a grant does not open Warmly.
 7. **Later, each on the owner's word:** set the Production instance's paths to this app's `/sign-in` and `/sign-up`; turn Billing on, connect Stripe and create the plan; then set `WORKSHOP_MEMBERSHIP_OPEN=true`.
 
-Steps 1 to 4 do not depend on any merge: `main` already has `/sign-in`, `/sign-up`, `/account` and `/healthz`.
+Steps 1 to 4 do not depend on any merge: `main` already has `/sign-in`, `/sign-up`, `/account` and `/healthz`. Do step 3 before step 6, so that no deploy runs with a mismatched pair of keys.
 
 ## Checks after a change
 
