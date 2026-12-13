@@ -2,7 +2,7 @@
 
 This is for a person or an agent adding an app to the shared Creekmasons sign-in. Follow it in order. Warmly is the first app that did, and the examples name its files.
 
-Read [ADR 0001](adr/0001-workshop-membership-with-clerk-billing.md) (paid membership) and [ADR 0002](adr/0002-access-the-owner-grants.md) (access the owner gives) first. ADR 0002 is proposed: until the owner accepts it, build the paid check only.
+Read [ADR 0001](adr/0001-workshop-membership-with-clerk-billing.md) (paid membership) and [ADR 0002](adr/0002-access-the-owner-grants.md) (access the owner gives) first.
 
 ## What an app gets, and what stays its own
 

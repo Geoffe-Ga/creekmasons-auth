@@ -1,6 +1,6 @@
 # ADR 0002: Access the owner grants without payment
 
-- Status: Proposed (2026-12-13). It waits on the owner's acceptance.
+- Status: Accepted (2026-12-13)
 - Deciders: Geoff Gallinger (owner)
 - Related: [ADR 0001](0001-workshop-membership-with-clerk-billing.md) (paid membership), Warmly's ADR-0021 (the same rule, in Warmly's API)
 

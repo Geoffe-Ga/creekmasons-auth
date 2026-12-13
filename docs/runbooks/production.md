@@ -17,22 +17,23 @@ There is no deploy workflow in this repository. Railway deploys the service when
 
 ## State on 2026-12-13
 
+Read from Railway and Clerk at 03:17 UTC.
+
 Done:
 
 - **Clerk Production DNS.** All of Clerk's records for `geoffe-gallinger.com` verify, and its certificates for `clerk.` and `accounts.` are issued.
 - **Clerk Production session token.** Two custom claims: `"email_verified": "{{user.email_verified}}"` and `"workshop": "{{user.public_metadata.workshop}}"`. Token lifetime is 60 seconds.
 - **Clerk Production sign-up.** Open to anyone, email required and verified at sign-up, password required with at least 15 characters, email codes on. An account alone opens no app.
-- **Railway.** The custom domain `auth.geoffe-gallinger.com` is on the production service. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` holds the Production key and `WORKSHOP_RETURN_ORIGINS` is set. Both were saved without a deploy, so the running build does not have them yet.
+- **The address.** Railway shows `auth.geoffe-gallinger.com` as verified, with a valid certificate.
+- **Live keys.** The production service holds the Production instance's pair, and `WORKSHOP_RETURN_ORIGINS` is set. Railway deployed it at 02:56 UTC.
+- **The owner's account.** It exists on Production, with a verified email address and a password, and holds the grant `["*"]`.
 
 Not done:
 
-- **DNS for `auth.geoffe-gallinger.com`.** Railway has not seen its two records yet, so there is no certificate.
-- **The live secret key.** `CLERK_SECRET_KEY` on the production service is still the Development instance's (`sk_test_…`), and the running build is still the Development one. Only the owner can paste the Production key. Saving it deploys the service with the matching pair. A deploy before that, for example after a merge to `main`, would pair a Production publishable key with a Development secret key, and sign-in would fail until the secret key is in.
 - **Social sign-in.** Google, Discord and Facebook are switched on in Production but have no credentials there. Production does not use Clerk's shared development credentials, so each needs the owner's own OAuth app, or should be switched off until it has one.
 - **Paths.** The Production instance has no sign-in or sign-up path set, so Clerk's own redirects go to the Account Portal and not to this app.
 - **Billing.** Off in Production: no plan, no feature, no Stripe account. `/pricing` says membership is not on sale while `WORKSHOP_MEMBERSHIP_OPEN` is unset.
-- **Users.** Production has none. The owner's Development account does not carry over.
-- **This branch's work.** The return-URL allowlist, the membership pages and granted access are in pull requests, not on `main`.
+- **The checks a person does.** See [Checks after a change](#checks-after-a-change). Nobody has recorded doing them.
 
 ## Variables on the production service
 
@@ -61,17 +62,21 @@ Two records in the `geoffe-gallinger.com` zone. The exact values are in Railway:
 
 On Cloudflare, set the CNAME to **DNS only**. Railway issues the certificate itself once both records resolve.
 
-## What is left, in order
+## What is left
 
-1. **Add the two DNS records.** Wait until Railway shows the domain as verified and the certificate as issued.
-2. **Decide social sign-in.** Either create the OAuth apps and enter their credentials in the Production instance, or switch the three providers off there. Until then their buttons fail.
-3. **Paste the secret key.** The owner copies the Production instance's secret key from the Clerk Dashboard's **API keys** page into `CLERK_SECRET_KEY` on the production service in Railway, and deploys. The other variables are already there.
+1. **Decide social sign-in.** Either create the OAuth apps and enter their credentials in the Production instance, or switch the three providers off there. Until then their buttons fail.
+2. **Do the checks a person does**, below.
+3. **Later, each on the owner's word:** set the Production instance's paths to this app's `/sign-in` and `/sign-up`; turn Billing on, connect Stripe and create the plan; then set `WORKSHOP_MEMBERSHIP_OPEN=true`.
+
+## Setting it up again
+
+If the service ever has to be made again, the order matters:
+
+1. **Add the address** to the service in Railway, then the two DNS records. Wait until Railway shows the domain as verified and the certificate as issued.
+2. **Set the public variables**: the publishable key and `WORKSHOP_RETURN_ORIGINS`.
+3. **The owner pastes the secret key** from the Clerk Dashboard's **API keys** page into `CLERK_SECRET_KEY`, and deploys. Never deploy with keys from two instances.
 4. **Check** with the list below.
-5. **Sign up** as the owner on Production, then grant that account `["*"]`. See [Granting access](../granting-access.md).
-6. **Merge** the pull requests that add the return-URL allowlist, the membership pages and granted access, here and in each app. Until Warmly's is merged and deployed, a grant does not open Warmly.
-7. **Later, each on the owner's word:** set the Production instance's paths to this app's `/sign-in` and `/sign-up`; turn Billing on, connect Stripe and create the plan; then set `WORKSHOP_MEMBERSHIP_OPEN=true`.
-
-Steps 1 to 4 do not depend on any merge: `main` already has `/sign-in`, `/sign-up`, `/account` and `/healthz`. Do step 3 before step 6, so that no deploy runs with a mismatched pair of keys.
+5. **The owner signs up** on Production and is granted `["*"]`. See [Granting access](../granting-access.md).
 
 ## Checks after a change
 

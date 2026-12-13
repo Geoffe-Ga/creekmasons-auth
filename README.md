@@ -11,7 +11,7 @@ Clerk authenticates the shared identity. Each product owns its access grants and
 | [Putting an app behind the Workshop account](docs/onboarding-an-app.md) | Add an app to the shared sign-in: the token checks, the redirect allowlist and what to ask the owner for |
 | [Granting access without payment](docs/granting-access.md) | Make the owner's own account, and let beta testers in |
 | [Production runbook](docs/runbooks/production.md) | See where this app runs, how it is configured and what is left before it is live |
-| [ADR 0001](docs/adr/0001-workshop-membership-with-clerk-billing.md), [ADR 0002](docs/adr/0002-access-the-owner-grants.md) | Understand why: paid membership, and access the owner gives. Both are proposed until the owner accepts them. |
+| [ADR 0001](docs/adr/0001-workshop-membership-with-clerk-billing.md), [ADR 0002](docs/adr/0002-access-the-owner-grants.md) | Understand why: paid membership (proposed), and access the owner gives (accepted). |
 
 ## Local development
 

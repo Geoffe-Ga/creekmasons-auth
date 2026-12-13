@@ -1,6 +1,6 @@
 # Granting access without payment
 
-How the Workshop's owner lets an account use the apps without paying: his own account, and beta testers. The decision and its limits are in [ADR 0002](adr/0002-access-the-owner-grants.md), which is proposed until the owner accepts it.
+How the Workshop's owner lets an account use the apps without paying: his own account, and beta testers. The decision and its limits are in [ADR 0002](adr/0002-access-the-owner-grants.md).
 
 ## What a grant is
 
@@ -18,6 +18,8 @@ A list of apps in the person's Clerk **public metadata**:
 | `[]`, or no `workshop` at all | Nothing free. The person can still buy a membership. |
 
 The names are the feature keys in `lib/workshop-features.ts`. Spell them exactly: a name that matches no app gives nothing, and nothing warns about it.
+
+The list goes under `grants`. `{ "workshop": ["*"] }`, with the list directly under `workshop`, gives nothing: apps accept one shape only. The first grant on Production was written that way and had to be corrected.
 
 A grant opens what a paid membership opens, and nothing more. It is not an admin role. Nobody can see another person's records in any app, with or without one.
 
