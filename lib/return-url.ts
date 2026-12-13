@@ -23,6 +23,8 @@ export const RETURN_URL_PARAMS = [
 const MAX_RETURN_URL_LENGTH = 2048;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const PATH_BASE = "https://return-path.invalid";
+// The only schemes an allowlisted origin can have (see `normalizeOrigin`).
+const WEB_PROTOCOLS = new Set(["https:", "http:"]);
 // Control characters and backslashes are never needed in a return URL and are
 // how browsers get talked into treating `/\evil.example` as `//evil.example`.
 const UNSAFE_CHARACTERS = /[\u0000-\u001f\u007f\\]/;
@@ -45,6 +47,9 @@ export function normalizeOrigin(value: string): string | undefined {
   if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
     return undefined;
   }
+  // Exact hosts only. Clerk reads its own allowlist as glob patterns (see
+  // `clerkRedirectAllowlist`), so a `*` here would quietly allow many hosts there.
+  if (url.hostname.includes("*")) return undefined;
   return url.origin;
 }
 
@@ -62,13 +67,33 @@ export function parseReturnOrigins(raw: string | undefined): string[] {
   return [...new Set(origins)];
 }
 
+/** An origin nothing is ever served from: `.invalid` is reserved (RFC 2606). */
+const NO_ORIGIN = "https://no-return.invalid";
+
+/**
+ * The list for Clerk's own redirect check (`allowedRedirectOrigins`), which also
+ * reads return parameters from the URL fragment, where the proxy never sees them.
+ *
+ * Clerk always allows the page's own origin. Given no list, or an empty one, it
+ * allows every subdomain of the instance's root domain. So an empty allowlist is
+ * passed as one origin that can never match.
+ */
+export function clerkRedirectAllowlist(allowedOrigins: readonly string[]): string[] {
+  return allowedOrigins.length > 0 ? [...allowedOrigins] : [NO_ORIGIN];
+}
+
 /**
  * Returns a safe form of `value`, or `undefined` when it must not be followed.
  *
- * - A path on this app (`/account?x=1#y`) is returned as that path.
- * - An absolute URL is returned only when its origin is in `allowedOrigins`.
+ * - A path on this app (`/account?x=1#y`) is returned as that path, normalized.
+ * - An absolute `https:` URL (or `http:` on a loopback host) is returned only when
+ *   its origin is in `allowedOrigins`.
  * - Protocol-relative URLs, backslashes, control characters, credentials and
- *   other schemes (`javascript:`, `data:`) are rejected.
+ *   other schemes (`javascript:`, `data:`, `blob:`) are rejected.
+ *
+ * The checks run on the normalized form, because that is what is returned: the
+ * parser removes dot segments, so `/.//evil.example` becomes `//evil.example`,
+ * which a browser reads as another site.
  */
 export function safeReturnUrl(
   value: string | undefined,
@@ -81,7 +106,7 @@ export function safeReturnUrl(
   if (value.startsWith("/")) {
     if (value.startsWith("//")) return undefined;
     const url = new URL(value, PATH_BASE);
-    if (url.origin !== PATH_BASE) return undefined;
+    if (url.origin !== PATH_BASE || url.pathname.startsWith("//")) return undefined;
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
@@ -92,6 +117,8 @@ export function safeReturnUrl(
     return undefined;
   }
   if (url.username || url.password) return undefined;
+  // `blob:https://host/x` reports the origin of the URL inside it.
+  if (!WEB_PROTOCOLS.has(url.protocol)) return undefined;
   return allowedOrigins.includes(url.origin) ? url.href : undefined;
 }
 

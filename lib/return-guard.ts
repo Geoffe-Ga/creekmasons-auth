@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { normalizeOrigin, parseReturnOrigins, sanitizeReturnQuery } from "@/lib/return-url";
+import {
+  clerkRedirectAllowlist,
+  normalizeOrigin,
+  parseReturnOrigins,
+  sanitizeReturnQuery,
+} from "@/lib/return-url";
 
 const GUARDED_PATH = /^\/(?:sign-in|sign-up|pricing)(?:\/|$)/;
 
@@ -11,6 +16,15 @@ export function workshopReturnOrigins(selfOrigin?: string): string[] {
   const own = selfOrigin ? normalizeOrigin(selfOrigin) : undefined;
   const configured = parseReturnOrigins(process.env.WORKSHOP_RETURN_ORIGINS);
   return own ? [...new Set([own, ...configured])] : configured;
+}
+
+/**
+ * The same origins for `<ClerkProvider allowedRedirectOrigins>`, so Clerk's own
+ * check agrees with the proxy's. This app's origin is not needed: Clerk always
+ * allows the origin of the page it runs on.
+ */
+export function clerkAllowedRedirectOrigins(): string[] {
+  return clerkRedirectAllowlist(workshopReturnOrigins());
 }
 
 /**

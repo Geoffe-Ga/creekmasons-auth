@@ -94,3 +94,30 @@ test("accepted values are rewritten to their normalized form", () => {
   const query = new URLSearchParams({ redirect_url: "/a/../pricing", other: "x" });
   assert.equal(sanitizeReturnQuery(query, []), "redirect_url=%2Fpricing&other=x");
 });
+
+test("a path that normalizes to a protocol-relative URL is rejected", () => {
+  for (const attack of [
+    "/.//evil.test",
+    "/a/..//evil.test",
+    "/%2e//evil.test",
+    "/%2E/%2e%2E//evil.test/account",
+    "/.//evil.test?x=1#y",
+  ]) {
+    assert.equal(safeReturnUrl(attack, allowed), undefined, attack);
+  }
+  // A doubled slash after the first segment cannot name another host.
+  assert.equal(safeReturnUrl("/account//settings", []), "/account//settings");
+  assert.equal(safeReturnUrl("/./account", []), "/account");
+});
+
+test("a return parameter that normalizes off this app is removed in one pass", () => {
+  const params = new URLSearchParams("redirect_url=%2F.%2F%2Fevil.test&plan=x");
+  assert.equal(sanitizeReturnQuery(params, allowed), "plan=x");
+});
+
+test("only web URLs are followed, even when they name an allowlisted origin", () => {
+  assert.equal(new URL(`blob:${warmly}/x`).origin, warmly);
+  for (const attack of [`blob:${warmly}/x`, `blob:${warmly}`]) {
+    assert.equal(safeReturnUrl(attack, allowed), undefined, attack);
+  }
+});
