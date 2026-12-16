@@ -12,14 +12,14 @@ A table like this goes out of date; the checks do not. Every step below ends wit
 
 | Piece | State when this was written | Step |
 | --- | --- | --- |
-| Pilot code in this repository | On `main`, with this runbook. 40 of 40 tests passed and the app built. This repository has no CI: those were run by hand. | 1 |
-| Storage volume and pilot variables on the production account service | Not done. | 2 |
+| Pilot code in this repository | Done. On `main` and deployed to the production account service on 2026-12-16. | 1 |
+| Storage volume and pilot variables on the production account service | Done on 2026-12-16. One volume at `/data`. All sixteen client documents answer 200. The token check answers 401 to each product's own key with a token that cannot be real, and 404 to another product's key. | 2 |
 | Clerk Production: the eight MCP server addresses | Done on 2026-12-16, all eight read back. | 3.1 |
-| Clerk Production: the fifteen scopes | The owner's step. Not known to be done. | 3.2 |
-| Clerk Production: the seventeen clients | Not done. | 3.3 |
+| Clerk Production: the fifteen scopes | **Not there.** The owner's step, and the one everything below waits for. | 3.2 |
+| Clerk Production: the seventeen clients | Not done. The script was run with `--apply` on 2026-12-16 and Clerk refused every client with `form_param_value_invalid (scopes)`, which is what a missing scope looks like. Nothing was registered. Run it again once the scopes exist. | 3.3 |
 | Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
 | Gateway change in the six newer goblins | Written and tested, one commit for each repository, **not pushed**: the agent that wrote them was refused when it pushed to those repositories. The change is given in full in step 4. | 4 |
-| Each goblin's three variables | Not done. | 5 |
+| Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. Macro and Iron need no code change and can move as soon as their clients are `ready`. | 5 |
 | A person trying it | Not done. | 6 |
 
 ## How a request is checked
@@ -81,7 +81,9 @@ Four things, and the order matters because Clerk fetches each client document wh
    node scripts/workshop-clients.mjs --production --apply  # register, then report
    ```
 
-   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
+   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance.
+
+   There is no shell on the service, so on 2026-12-16 it was run as a one-time pre-deploy command: set the service's pre-deploy command to `node scripts/workshop-clients.mjs --production --apply || true`, redeploy, read the lines it printed in that deployment's log, then set the pre-deploy command back to nothing. The `|| true` matters: the script exits with an error until every client is `ready`, and a failed pre-deploy command stops the deploy. The earlier deployment keeps serving the client documents while it runs, which Clerk needs. Remove the command afterwards whatever happened, or it runs on every deploy. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
 Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts three client IDs for each product and nothing else), so the switch is a second lock and not the only one.
