@@ -36,7 +36,11 @@ npx -y clerk@latest doctor
 npm run dev
 ```
 
-You can also put the selected Development instance’s publishable and secret keys in a local copy of `.env.example` named `.env.local`. Keep that file out of Git. After loading the keys, visit `/sign-in` using an existing approved development account and verify that `/account` opens only with an authenticated session.
+You can also put the selected Development instance’s publishable and secret keys in a local copy of `.env.example` named `.env.local`. Keep that file out of Git.
+
+Either way, add `WORKSHOP_ACCOUNT_ORIGIN=http://localhost:3000` to `.env.local`. This app accepts a session only if Clerk made it for a page on that origin, so that a session made for another Workshop app does not work here. Without the setting the account pages answer 503.
+
+After loading the keys, visit `/sign-in` using an existing approved development account and verify that `/account` opens only with an authenticated session.
 
 ## Workshop membership
 
@@ -93,6 +97,7 @@ The [production runbook](docs/runbooks/production.md) records which of these are
     | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Production publishable key (`pk_live_…`), from **API keys** |
     | `CLERK_SECRET_KEY` | Production secret key (`sk_live_…`). Keep it secret. |
     | `WORKSHOP_RETURN_ORIGINS` | `https://auth.geoffe-gallinger.com,https://warmly.geoffe-gallinger.com` |
+    | `WORKSHOP_ACCOUNT_ORIGIN` | `https://auth.geoffe-gallinger.com`: this app's own origin, exactly. Sessions made for any other origin are refused. |
     | `WORKSHOP_MEMBERSHIP_OPEN` | `true` once Billing is on and has a plan. Leave it unset until then. |
 
 12. **Set Warmly's backend:** issuer `https://clerk.geoffe-gallinger.com`, JWKS URL `https://clerk.geoffe-gallinger.com/.well-known/jwks.json`, allowed `azp` `https://warmly.geoffe-gallinger.com`, and required feature `warmly`. Warmly's frontend uses the same Production publishable key.
