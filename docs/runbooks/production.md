@@ -106,14 +106,7 @@ The MCP pilot (the "goblin" services) signs people in at `creekmasons-auth-stagi
 
 Nothing in this runbook changes it. Do not point it at Production keys, and do not change the Development instance's settings without asking: the pilot depends on them.
 
-Moving the pilot to Production is its own piece of work, not yet agreed. It needs at least:
-
-- the pilot's branch brought up to date with `main` and reviewed, since it is the only place its code lives;
-- its production mode switched on (`PILOT_CLERK_ENVIRONMENT=production`), with a new storage volume, new service keys and a new recipient key, none of them reused from staging;
-- the owner's Production user ID as the pilot's owner;
-- each product's resource URL, scopes and OAuth clients registered in the Production instance;
-- each product service given the Production issuer and a private route to the production account app;
-- a new invitation and a new client connection for every person, because staging's invitations, user IDs and consents belong to the Development instance.
+Moving the pilot to Production is its own piece of work, with its own runbook: [Moving the Workshop MCP servers to Production sign-in](pilot-production.md). It says what is done and what is not, step by step, and how to go back. Until that runbook says a goblin has moved, it is still on staging.
 
 ## What an agent may do here
 
