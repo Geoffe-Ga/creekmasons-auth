@@ -42,6 +42,7 @@ Not done:
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Production instance's `pk_live_…` key. Public: it is built into the pages. | The owner, or an agent the owner told to |
 | `CLERK_SECRET_KEY` | The Production instance's `sk_live_…` key | **The owner only**, pasted into Railway by hand |
 | `WORKSHOP_RETURN_ORIGINS` | `https://auth.geoffe-gallinger.com,https://warmly.geoffe-gallinger.com`, plus each app that joins | The owner, or an agent the owner told to |
+| `WORKSHOP_ACCOUNT_ORIGIN` | `https://auth.geoffe-gallinger.com` | The owner, or an agent the owner told to |
 | `WORKSHOP_MEMBERSHIP_OPEN` | Unset. `true` once Billing is on and has a plan. | The owner |
 | `RAILPACK_NODE_VERSION` | `24` | Already set |
 
@@ -50,6 +51,9 @@ Rules:
 - The two Clerk keys are a pair from one instance. Change both in one deploy. Railway holds variable changes until you press **Deploy**, so edit both first. A `pk_live_` key with an `sk_test_` key fails every sign-in.
 - `NEXT_PUBLIC_*` values are fixed when the app is built. Railway rebuilds on a variable change, so nothing more is needed.
 - An agent never sees, copies or types a Clerk secret key. Clerk's tools do not return one, and no agent asks for it in a chat.
+- `WORKSHOP_ACCOUNT_ORIGIN` is this app's own public origin and nothing else. Every Workshop app's session token is signed by the same Clerk instance, and each app sends its own to its own backend. This app accepts a session only if Clerk made it for a page on this origin (the token's `azp` claim), so a token from another app does not work here. The app cannot work the origin out for itself: behind Railway's proxy it sees itself as `localhost`.
+  - **Set it before the code that reads it is deployed.** Without it, or with a value that is not one exact origin, `/account` answers `503` with "Creekmasons account pages are unavailable." and no session is accepted anywhere. Signing in is still served, so the other apps keep working.
+  - **A wrong origin refuses everyone.** A person who is signed in is sent from `/account` to `/sign-in` every time. The answer to `/account` then carries the header `x-clerk-auth-reason: token-invalid-authorized-parties`. Compare the value with the address in the browser, character for character.
 - `WORKSHOP_RETURN_ORIGINS` must list this app's own public origin. Behind Railway's proxy the app sees itself as `localhost`, so without the entry its own absolute return addresses are dropped and people land on `/account`. An entry that is not an exact origin is ignored without a warning: check the spelling.
 
 ## DNS for the account app
@@ -85,12 +89,14 @@ By machine:
 
 - `GET https://auth.geoffe-gallinger.com/healthz` answers `200` with `{"status":"ready"}`. It says only that both keys are set, not that they are right.
 - `GET /sign-in` answers `200`.
+- `GET /account` with no session answers with a redirect to `/sign-in`. A `503` means `WORKSHOP_ACCOUNT_ORIGIN` is missing or is not one exact origin.
 - `GET /sign-in?redirect_url=https://evil.example/` answers with a redirect to `/sign-in` without the parameter (once the allowlist is on `main`).
 
 By a person, in a real browser:
 
 - Sign up with a new email address. The code arrives, and `/account` opens.
 - From Warmly, **Continue with your Creekmasons account** leads here and back to Warmly.
+- Signed in at Warmly, open `https://auth.geoffe-gallinger.com/account` in the same browser. It opens, without asking you to sign in again and without going round in a loop. This is the one path no test covers: Clerk hands the session over to this app itself, and only a real instance can show that the session it hands over names this app.
 - In the session token's payload: `iss` is `https://clerk.geoffe-gallinger.com`, `v` is `2`, `email_verified` is `true`, and `workshop` holds the grant for an account that has one. Nobody has read these from a live Production token yet.
 - Try to change your own public metadata from the browser console with Clerk's SDK. It must be refused.
 

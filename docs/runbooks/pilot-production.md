@@ -259,16 +259,19 @@ An outline, not a recipe: check each point against the code before relying on it
 3. The server serves its protected-resource metadata, answers a request with no token with 401 and a `WWW-Authenticate` header, and sends every token to `POST /api/internal/pilot/<product>/authorize` on this app with the `X-Creekmasons-Service-Key` header. Anything but 200 is a refusal. It keeps each account's data under the `account_id` in the answer and allows only the scopes in the answer. The `gateway.py` the six newer goblins share does all of this.
 4. Then the same steps as above for one product: its three variables here, its address, scopes and two clients on Clerk (plus its scopes on Claude's client), and its three variables on the server.
 
-## Gaps found in review, not fixed
+## Gaps found in review
 
-An independent review on 2026-12-16 found nothing that blocked putting the pilot on `main`, and these, most serious first. None is fixed.
+An independent review on 2026-12-16 found nothing that blocked putting the pilot on `main`, and six things. The most serious is fixed, and the other five are not.
 
-1. **This app accepts a session token made for any other Workshop app.** `proxy.ts` names no authorized parties, although [the onboarding guide](../onboarding-an-app.md) tells every other app to. Before the pilot a session could change nothing here. Now the owner's session token, if it leaked from another app's backend within its 60 seconds, could issue an invitation. The gain would be pilot access for the attacker's own account, not anyone's data. The fix is the `authorizedParties` option on `clerkMiddleware`, set from configuration, and it needs a person to sign in afterwards, because a wrong value refuses everyone.
-2. **Both rules of the invitation store** in step 6, and that the install prompt still offers OpenClaw and local connections, which last for one token.
-3. **Nothing limits how often this app asks Clerk.** Each goblin call with the right service key, and each well-formed attempt to redeem a code, is one request to Clerk's Backend API. If Clerk starts refusing for rate, every goblin call fails with 503 while that lasts.
-4. **The token check and the three invitation actions have no tests, and the repository has no CI.**
-5. **Production mode tells the staging file from its own by comparing two strings**, so `/data//x` and `/data/x` count as different. Two other things still hold: accounts are kept per issuer, and an unredeemed staging invitation matches only under staging's recipient key.
-6. **The script and the secret key**, as said in step 3.
+**Fixed: this app accepted a session token made for any other Workshop app.** `proxy.ts` named no authorized parties, although [the onboarding guide](../onboarding-an-app.md) tells every other app to. With the pilot on, the owner's session token, if it leaked from another app's backend within its 60 seconds, could issue an invitation. The proxy now accepts a session only if Clerk made it for a page on this app's own origin, which it reads from `WORKSHOP_ACCOUNT_ORIGIN` ([the production runbook](production.md#variables-on-the-production-service)). `tests/proxy-session.test.mjs` runs Clerk's own middleware against a session made for this app, for another app and for none. A person still has to sign in after the setting changes, because a wrong value refuses everyone.
+
+Not fixed, most serious first:
+
+1. **Both rules of the invitation store** in step 6, and that the install prompt still offers OpenClaw and local connections, which last for one token.
+2. **Nothing limits how often this app asks Clerk.** Each goblin call with the right service key, and each well-formed attempt to redeem a code, is one request to Clerk's Backend API. If Clerk starts refusing for rate, every goblin call fails with 503 while that lasts.
+3. **The token check and the three invitation actions have no tests, and the repository has no CI.** The proxy's session check has tests since the fix above; nothing runs them but a person.
+4. **Production mode tells the staging file from its own by comparing two strings**, so `/data//x` and `/data/x` count as different. Two other things still hold: accounts are kept per issuer, and an unredeemed staging invitation matches only under staging's recipient key.
+5. **The script and the secret key**, as said in step 3.
 
 ## What an agent may do here
 
