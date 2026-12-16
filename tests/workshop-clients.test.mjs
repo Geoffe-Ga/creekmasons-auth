@@ -7,7 +7,7 @@ for (const clientId of [hostedClaudeClientId, "https://fixture.test/oauth/client
   test(`CIMD enrollment and rerun for ${clientId}`, async () => {
     const hosted = clientId === hostedClaudeClientId;
     let record = hosted ? {
-      id: "application", client_id: clientId, scopes: "workout:read offline_access",
+      id: "application", client_id: clientId, scopes: "workouts:read offline_access",
       client_id_metadata_document_details: { status: "explicitly_allowed", metadata_status: "ok" },
     } : undefined;
     const writes = [];
@@ -23,7 +23,7 @@ for (const clientId of [hostedClaudeClientId, "https://fixture.test/oauth/client
     assert.deepEqual(writes, []);
     assert.equal(await reconcile(clientId, ["habit:read"], true, api), "ready");
     assert.deepEqual(writes, hosted
-      ? [["PATCH", { scopes: "habit:read workout:read offline_access" }]]
+      ? [["PATCH", { scopes: "habit:read workouts:read offline_access" }]]
       : [["POST", { scopes: "habit:read", client_id_metadata_document_url: clientId }]]);
     assert.equal(await reconcile(clientId, ["habit:read"], true, api), "ready");
     assert.equal(writes.length, 1);
@@ -64,13 +64,13 @@ test("every product's two clients and Claude are listed with their scopes", () =
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/macro-openclaw.json"),
     ["nutrition:read", "nutrition:write"]);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/iron-local.json"),
-    ["workout:read", "workout:write"]);
+    ["workouts:read", "workouts:write"]);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/wavelength-local.json"),
     ["wavelength:read"]);
   assert.deepEqual([...clients.get(hostedClaudeClientId)].sort(), [
     "freedom:read", "freedom:write", "gumption:read", "gumption:write", "habit:read", "habit:write",
     "mood:read", "mood:write", "nutrition:read", "nutrition:write", "shoppin:read", "shoppin:write",
-    "wavelength:read", "workout:read", "workout:write",
+    "wavelength:read", "workouts:read", "workouts:write",
   ]);
 });
 

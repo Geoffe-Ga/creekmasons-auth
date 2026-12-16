@@ -15,8 +15,8 @@ A table like this goes out of date; the checks do not. Every step below ends wit
 | Pilot code in this repository | Done. On `main` and deployed to the production account service on 2026-12-16. | 1 |
 | Storage volume and pilot variables on the production account service | Done on 2026-12-16. One volume at `/data`. All sixteen client documents answer 200. The token check answers 401 to each product's own key with a token that cannot be real, and 404 to another product's key. | 2 |
 | Clerk Production: the eight MCP server addresses | Done on 2026-12-16, all eight read back. | 3.1 |
-| Clerk Production: the fifteen scopes | **Thirteen of the fifteen are known to be there**, made by the owner on 2026-12-16. Clerk refused Iron's two under the names this app first asked for, `workouts:read` and `workouts:write`. The owner believes he made them as `workout:read` and `workout:write`, so this app and Iron now use those names ([Iron's scope names](#irons-scope-names)). Nobody has confirmed what Clerk holds: only the next run of the client script shows it. | 3.2 |
-| Clerk Production: the seventeen clients | **Fourteen of the seventeen are `ready`** (the script was last run with `--apply` on 2026-12-16, while this app still asked for `workouts:read` and `workouts:write`). Clerk refused Iron's two and Claude's with `form_param_value_invalid (scopes)`, which is what a scope it does not hold looks like. Claude's client asks for every product's scopes at once, so it stays unregistered, and hosted Claude can connect to no goblin, until Clerk accepts Iron's. Run the script again now that the names have changed: seventeen `ready` means the owner's memory of the names was right. | 3.3 |
+| Clerk Production: the fifteen scopes | **Thirteen of the fifteen are there**, made by the owner on 2026-12-16. Iron's two are not there under either name that has been tried: Clerk refused `workouts:read` and `workouts:write`, and on the same day refused `workout:read` and `workout:write` ([Iron's scope names](#irons-scope-names)). What the owner did make for Iron is not known. He reads the list in the Dashboard and adds `workouts:read` and `workouts:write`. | 3.2 |
+| Clerk Production: the seventeen clients | **Fourteen of the seventeen are `ready`** (last run with `--apply` on 2026-12-16). Clerk refused Iron's two and Claude's with `form_param_value_invalid (scopes)`, which is what a scope it does not hold looks like. Claude's client asks for every product's scopes at once, so it stays unregistered, and hosted Claude can connect to no goblin, until Iron's two scopes exist. Run the script again then. | 3.3 |
 | Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
 | Gateway change in the six newer goblins | Done on 2026-12-16. Merged in all six repositories and deployed to each staging service, by hand and one at a time: a merge does not deploy a goblin (see step 4). The variable is still unset, so each goblin answers exactly as before. | 4 |
 | Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. All eight can move as soon as their clients are `ready`: Macro and Iron first, since their code has read these variables since the pilot began. | 5 |
@@ -73,7 +73,7 @@ Generate each secret where it is used (`openssl rand -hex 32`) and never print o
 Four things, and the order matters because Clerk fetches each client document when it is registered.
 
 1. **The eight MCP server addresses.** An agent with the Clerk tools can do this (`configure_mcp_server`, one call per address). The first one also switches on the audience claim and client registration by metadata document, and sets the refresh token grace period to 30 seconds.
-2. **The fifteen scopes.** The owner, in the Dashboard. See [the owner's steps](#the-owners-steps-in-the-clerk-dashboard). Iron's are `workout:read` and `workout:write`, without an s: see [Iron's scope names](#irons-scope-names).
+2. **The fifteen scopes.** The owner, in the Dashboard. See [the owner's steps](#the-owners-steps-in-the-clerk-dashboard). Spell them exactly: [Iron's scope names](#irons-scope-names) is what a slip costs.
 3. **The seventeen clients.** Each product has two (`-openclaw.json` and `-local.json` under `/oauth/clients/`), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
 
    ```sh
@@ -146,8 +146,6 @@ Shoppin's pull request also moved `dependency-cruiser` from 17 to 18. Its depend
 
 Set these on the goblin's service in the `creekmasons-pilot` Railway project. One goblin at a time: the others keep working on staging.
 
-**Iron also needs the commit that uses the new scope names, deployed in the same step** ([Iron's scope names](#irons-scope-names)). On the old commit it refuses every answer from this app.
-
 | Goblin | Issuer | Address of this app | Service key |
 | --- | --- | --- | --- |
 | Macro | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | `CREEKMASONS_MACRO_SERVICE_KEY` |
@@ -213,7 +211,7 @@ Open the Clerk Dashboard, choose the application, then the **Production** instan
 
    ```text
    nutrition:read   nutrition:write
-   workout:read     workout:write
+   workouts:read    workouts:write
    freedom:read     freedom:write
    gumption:read    gumption:write
    habit:read       habit:write
@@ -222,7 +220,7 @@ Open the Clerk Dashboard, choose the application, then the **Production** instan
    wavelength:read
    ```
 
-   Macro uses the `nutrition` pair and Iron the `workout` pair, without an s. Wavelength has no write scope.
+   Macro uses the `nutrition` pair and Iron the `workouts` pair, with an s. Wavelength has no write scope. A key cannot be checked from outside the Dashboard, so read each one back after saving it.
 
 2. **Say when that is done**, so the clients can be registered (step 3.3 above). If you would rather do that by hand: **OAuth applications → Add application → Pre-register CIMD client**, once for each of the seventeen addresses, giving each its product's scopes and Claude's all fifteen, and check that each says its metadata was fetched.
 
@@ -232,22 +230,16 @@ Leave dynamic client registration off, and leave Google, Discord and Facebook si
 
 ## Iron's scope names
 
-Iron's scopes are `workout:read` and `workout:write`. Until 2026-12-16 they were `workouts:read` and `workouts:write`, and Clerk Development still holds those.
+Iron's scopes are `workouts:read` and `workouts:write`, on both Clerk instances. Clerk Development holds them. On 2026-12-16 Clerk Production did not.
 
-**Why they changed.** Clerk Production refused Iron's clients under the old names. The owner believed he had typed `workout` when he made the scopes and could not open the Dashboard again that day, so he asked for the code to follow Clerk. Nobody had connected to Iron on Production yet, so no client had to connect again because of the change. Renaming a scope later means that every connected client does.
+**What was tried.** The owner made fifteen scopes by hand on Production. Clerk then accepted every client except Iron's two and Claude's. He thought he had typed `workout`, without the s, and could not open the Dashboard again that day, so the names were changed here to `workout:read` and `workout:write` and the client script was run again. Clerk refused those as well, and the change was undone within the hour. Iron itself was never changed or redeployed.
 
-**What could not be checked.** No tool reads the list of scopes an instance holds. Clerk's public discovery document lists only its built-in scopes. Its sign-in start (`/oauth/authorize`) answers `invalid_scope` for a scope a client may not ask for, and on 2026-12-16 it gave that answer for scopes known to exist as well as for made-up ones, so a refusal there shows nothing about what the instance holds. The one test is to register a client that asks for the names: Clerk answers `form_param_value_invalid (scopes)` if it does not hold one of them, and does not say which.
+**What cannot be checked from outside.** No tool reads the list of scopes an instance holds. Clerk's public discovery document lists only its built-in scopes. Its sign-in start (`/oauth/authorize`) answers `invalid_scope` for a scope a client may not ask for, and it gave that answer for scopes known to exist as well as for made-up ones, so a refusal there shows nothing. The one test is to register a client that asks for the names: Clerk answers `form_param_value_invalid (scopes)` if it does not hold one of them, and does not say which. So a wrong guess costs a change, a deploy, a run and an undo. Read the list in the Dashboard instead.
 
-**The names are in two places, and both must agree.**
+**If the names ever do change, they are in two places and both must agree.**
 
-- This app: `pilotProducts.iron.scopes` in `lib/pilot-config.ts`. The client documents, the scopes each client is registered with, and the scopes in the answer a goblin gets all come from there.
-- Iron: `WorkoutScope` in `gym_tracker/tracer_auth.py`, on the branch its service deploys, `codex/iron-pilot-staging`, which is not that repository's `main`. Iron reads this app's answer strictly, so an Iron on one pair of names refuses every answer from an account service on the other.
-
-**What follows.**
-
-- Switch Iron to Production and deploy its new commit in one step. Going back is the old variables and the old commit, `a53f2d4`, in one step.
-- The staging account service deploys from its own branch and still uses the old names. Before it takes this change, or before Iron's new commit is pointed at it, the owner makes `workout:read` and `workout:write` on Clerk Development and the client script is run there.
-- If the script still reports Iron's clients refused, the names were not what the owner remembered. Then nothing has been lost: put the names in both places to whatever Clerk does hold, once someone can read them in the Dashboard.
+- This app: `pilotProducts.iron.scopes` in `lib/pilot-config.ts`. The client documents, the scopes each client is registered with, the setup pages and the answer a goblin gets all come from there.
+- Iron: `WorkoutScope` in `gym_tracker/tracer_auth.py`, on the branch its service deploys, `codex/iron-pilot-staging`, which is not that repository's `main`. Iron reads this app's answer strictly, so an Iron on one pair of names refuses every answer from an account service on the other. The two would have to be deployed in one step, and both Clerk instances would need the new names.
 
 ## What happens to people who signed up on staging
 
@@ -274,8 +266,6 @@ One goblin at a time, and only its three variables:
 
    These were read from the services on 2026-12-16, before any goblin was moved.
 2. The service deploys again and uses staging, with the data and connections it had there.
-
-Iron is the exception. Staging signs in with Clerk Development, which still holds `workouts:read` and `workouts:write`, so going back also means deploying the commit Iron ran there, `a53f2d4`, in the same step ([Iron's scope names](#irons-scope-names)).
 
 Nothing else needs undoing for a goblin to work on staging again. The registrations on Clerk Production and the variables on the production account service can stay: they do nothing for a goblin that does not call them.
 
