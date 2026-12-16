@@ -12,14 +12,14 @@ A table like this goes out of date; the checks do not. Every step below ends wit
 
 | Piece | State when this was written | Step |
 | --- | --- | --- |
-| Pilot code in this repository | On `main`, with this runbook. 40 of 40 tests passed and the app built. This repository has no CI: those were run by hand. | 1 |
-| Storage volume and pilot variables on the production account service | Not done. | 2 |
+| Pilot code in this repository | Done. On `main` and deployed to the production account service on 2026-12-16. | 1 |
+| Storage volume and pilot variables on the production account service | Done on 2026-12-16. One volume at `/data`. All sixteen client documents answer 200. The token check answers 401 to each product's own key with a token that cannot be real, and 404 to another product's key. | 2 |
 | Clerk Production: the eight MCP server addresses | Done on 2026-12-16, all eight read back. | 3.1 |
-| Clerk Production: the fifteen scopes | The owner's step. Not known to be done. | 3.2 |
-| Clerk Production: the seventeen clients | Not done. | 3.3 |
+| Clerk Production: the fifteen scopes | **Thirteen of the fifteen are there**, made by the owner on 2026-12-16. Iron's two, `workouts:read` and `workouts:write`, are not both there yet: Clerk still refuses a client that asks for them, and does not say which one it objects to. | 3.2 |
+| Clerk Production: the seventeen clients | **Fourteen of the seventeen are `ready`** (the script was run with `--apply` again on 2026-12-16, after the owner made the scopes). Clerk refused Iron's two and Claude's with `form_param_value_invalid (scopes)`, which is what a missing scope looks like. Claude's client asks for every product's scopes at once, so it stays unregistered, and hosted Claude can connect to no goblin, until Iron's scopes exist. Run the script again then. | 3.3 |
 | Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
-| Gateway change in the six newer goblins | Written and tested, one commit for each repository, **not pushed**: the agent that wrote them was refused when it pushed to those repositories. The change is given in full in step 4. | 4 |
-| Each goblin's three variables | Not done. | 5 |
+| Gateway change in the six newer goblins | Done on 2026-12-16. Merged in all six repositories and deployed to each staging service, by hand and one at a time: a merge does not deploy a goblin (see step 4). The variable is still unset, so each goblin answers exactly as before. | 4 |
+| Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. All eight can move as soon as their clients are `ready`: Macro and Iron first, since their code has read these variables since the pilot began. | 5 |
 | A person trying it | Not done. | 6 |
 
 ## How a request is checked
@@ -81,7 +81,9 @@ Four things, and the order matters because Clerk fetches each client document wh
    node scripts/workshop-clients.mjs --production --apply  # register, then report
    ```
 
-   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
+   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance.
+
+   There is no shell on the service, so on 2026-12-16 it was run as a one-time pre-deploy command: set the service's pre-deploy command to `node scripts/workshop-clients.mjs --production --apply || true`, redeploy, read the lines it printed in that deployment's log, then set the pre-deploy command back to nothing. The `|| true` matters: the script exits with an error until every client is `ready`, and a failed pre-deploy command stops the deploy. The earlier deployment keeps serving the client documents while it runs, which Clerk needs. Remove the command afterwards whatever happened, or it runs on every deploy. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
 Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts three client IDs for each product and nothing else), so the switch is a second lock and not the only one.
@@ -134,7 +136,11 @@ and, in `authorize`, in place of the fixed `http.client.HTTPConnection("creekmas
 
 In the four Node images the `apt-get install` line gains `ca-certificates`. Each repository's `tests/test_workshop_transport.py` gains tests that the default is the private address, that an HTTPS address is called over TLS on the port given, and that any other plain-HTTP address, a path, a query, a user name or an impossible port stops the gateway at start.
 
-How it was checked: each gateway was run against a local TLS server. With a certificate it did not trust, it answered 503 and the server saw no request. With a trusted one, the token and the key arrived at the right path. That the slim Node image holds no CA certificates was checked by running the image. Building the changed image was not possible where this was written, so **the first deploy of each is the first real test of the package being there**: the 401-or-503 check in step 5 tells.
+How it was checked: each gateway was run against a local TLS server. With a certificate it did not trust, it answered 503 and the server saw no request. With a trusted one, the token and the key arrived at the right path. That the slim Node image holds no CA certificates was checked by running the image. Railway built the four changed Node images on 2026-12-16 and each build log shows `ca-certificates` being installed. No goblin has made a real HTTPS call to this app yet, because the variable is unset: **the 401-or-503 check in step 5 is the first real test of that**.
+
+**Merging does not deploy a goblin.** The services in the `creekmasons-pilot` project have no deployment trigger, so a merge to `main` changes nothing that is running (Macro and Iron are deployed from their `codex/<product>-pilot-staging` branches the same way). Deploy the merged commit yourself, from the service's page in Railway or with the API's `serviceInstanceDeployV2` and the commit's full SHA, one goblin at a time. Then run the check in step 5: with the three variables unchanged it answers 401 and the metadata still names the Development issuer. On 2026-12-16 all six did.
+
+Shoppin's pull request also moved `dependency-cruiser` from 17 to 18. Its dependency audit had begun failing on `main`, on an advisory for a version of `semver` that release 17 pins, and no pull request there could pass until that was fixed.
 
 ### 5. Each goblin gets three variables
 
