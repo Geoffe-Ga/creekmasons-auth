@@ -219,7 +219,15 @@ Carrying one person's data across is possible in principle (give their new Produ
 
 One goblin at a time, and only its three variables:
 
-1. Put back what they held before step 5. For the six newer goblins: `CLERK_ISSUER` and `WORKSHOP_SERVICE_KEY` back to their references to the staging account service, and `CREEKMASONS_PRIVATE_ORIGIN` removed. For Macro and Iron: all three back to their earlier values.
+1. Put back what they held before step 5. None of these is a secret: each is an address or a reference to the staging account service, which is the service named `creekmasons-auth` in the `creekmasons-pilot` project.
+
+   | Goblin | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | Service key variable |
+   | --- | --- | --- | --- |
+   | Macro | `https://meet-spaniel-4689.clerk.accounts.dev` | `http://creekmasons-auth.railway.internal:8080` | `CREEKMASONS_MACRO_SERVICE_KEY` = `${{creekmasons-auth.CREEKMASONS_MACRO_SERVICE_KEY}}` |
+   | Iron | the same as Macro | the same as Macro | `CREEKMASONS_IRON_SERVICE_KEY` = `${{creekmasons-auth.CREEKMASONS_IRON_SERVICE_KEY}}` |
+   | The other six | `${{creekmasons-auth.PILOT_CLERK_ISSUER}}` | not set: remove it | `WORKSHOP_SERVICE_KEY` = `${{creekmasons-auth.CREEKMASONS_<PRODUCT>_SERVICE_KEY}}` |
+
+   These were read from the services on 2026-12-16, before any goblin was moved.
 2. The service deploys again and uses staging, with the data and connections it had there.
 
 Nothing else needs undoing for a goblin to work on staging again. The registrations on Clerk Production and the variables on the production account service can stay: they do nothing for a goblin that does not call them.
