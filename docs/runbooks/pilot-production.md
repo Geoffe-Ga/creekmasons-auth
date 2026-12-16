@@ -66,6 +66,8 @@ Generate each secret where it is used (`openssl rand -hex 32`) and never print o
 
 **Check:** `https://auth.geoffe-gallinger.com/oauth/clients/macro-openclaw.json` answers 200 with a JSON document, and the same for each product. A 404 means that product's settings are wrong.
 
+**Check the volume by itself.** Nothing above proves the file is on the volume. If no volume is mounted at `/data`, the app makes a `/data` folder on the container's own disk and everything works until the next deploy. Then every invitation is gone, and each person is given a new account ID, so their goblin data looks empty. So: read the service's volumes from Railway and see one mounted at `/data` for this service and environment (done on 2026-12-16: one volume, `/data`). The proof no machine can give is in step 6: an invitation that is still there after a redeploy.
+
 ### 3. Clerk Production knows the goblins
 
 Four things, and the order matters because Clerk fetches each client document when it is registered.
@@ -79,7 +81,7 @@ Four things, and the order matters because Clerk fetches each client document wh
    node scripts/workshop-clients.mjs --production --apply  # register, then report
    ```
 
-   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It never prints a key. Without `--production` it refuses to read or change a Production instance. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
+   It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
 Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts three client IDs for each product and nothing else), so the switch is a second lock and not the only one.
@@ -159,7 +161,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST \
   https://geoffe-gallinger.com/workshop/<product>-goblin/mcp
 ```
 
-- **401** means the whole path works: the goblin reached this app over HTTPS, the service key matched, and Clerk Production said the token is not real.
+- **401** means the goblin reached this app over HTTPS, the service key matched, and Clerk refused the token. A secret key that Clerk refuses would look the same, so this counts only together with step 3's check: the setup page reads Clerk with the same key, and says "could not check" when that fails.
 - **503** means the goblin could not get an answer: wrong address, wrong service key (this app answers 404 to a key it does not know), or no CA certificates in the image.
 
 Then read `https://geoffe-gallinger.com/.well-known/oauth-protected-resource/workshop/<product>-goblin/mcp`: `authorization_servers` must hold `https://clerk.geoffe-gallinger.com` and nothing else.
@@ -182,6 +184,14 @@ Both are in `lib/pilot-store.ts`, both are held by its tests, and both were in t
 
 1. **Taking an invitation back locks that client out of that product for that account, for good.** A new invitation to the same person can be redeemed, but the client they used before (hosted Claude, say) is still refused for that product. A client they had not used still works. The reason is that this app cannot cancel a refresh token Clerk has issued, so it stops trusting the client that holds one. The only way back is a different account, or editing the SQLite file by hand, which nothing here does.
 2. **An OpenClaw or local connection is accepted with the first access token it presents, and no other.** When that token runs out and the client signs in again, the new token is refused, and a new invitation does not help (rule 1). Hosted Claude is the exception: it renews its own tokens and keeps working, limited to the scopes agreed the first time. How long a Clerk access token lasts was not measured when this was written.
+
+Smaller things, also true before the move:
+
+- There is no list of invitations. An invitation's ID is shown once, when it is issued, and is the only way to take it back. Keep it.
+- No email is sent. The owner passes the code on. An unredeemed code lasts 24 hours; a redeemed invitation does not expire.
+- Hosted Claude keeps the permissions agreed at its first connection. Read-only first means read-only for as long as the invitation stands.
+- A client connected before the invitation was redeemed is refused until it gets a new token.
+- The time zone belongs to the account, not the product: redeeming any later invitation replaces it.
 
 ### 7. The links
 
@@ -248,6 +258,17 @@ An outline, not a recipe: check each point against the code before relying on it
 2. Its address must be `https://geoffe-gallinger.com/workshop/<product>-goblin/mcp`: `pilotConfig` accepts no other shape. The personal site routes that path to the ingress service, which needs to know the product too. Both are outside this repository.
 3. The server serves its protected-resource metadata, answers a request with no token with 401 and a `WWW-Authenticate` header, and sends every token to `POST /api/internal/pilot/<product>/authorize` on this app with the `X-Creekmasons-Service-Key` header. Anything but 200 is a refusal. It keeps each account's data under the `account_id` in the answer and allows only the scopes in the answer. The `gateway.py` the six newer goblins share does all of this.
 4. Then the same steps as above for one product: its three variables here, its address, scopes and two clients on Clerk (plus its scopes on Claude's client), and its three variables on the server.
+
+## Gaps found in review, not fixed
+
+An independent review on 2026-12-16 found nothing that blocked putting the pilot on `main`, and these, most serious first. None is fixed.
+
+1. **This app accepts a session token made for any other Workshop app.** `proxy.ts` names no authorized parties, although [the onboarding guide](../onboarding-an-app.md) tells every other app to. Before the pilot a session could change nothing here. Now the owner's session token, if it leaked from another app's backend within its 60 seconds, could issue an invitation. The gain would be pilot access for the attacker's own account, not anyone's data. The fix is the `authorizedParties` option on `clerkMiddleware`, set from configuration, and it needs a person to sign in afterwards, because a wrong value refuses everyone.
+2. **Both rules of the invitation store** in step 6, and that the install prompt still offers OpenClaw and local connections, which last for one token.
+3. **Nothing limits how often this app asks Clerk.** Each goblin call with the right service key, and each well-formed attempt to redeem a code, is one request to Clerk's Backend API. If Clerk starts refusing for rate, every goblin call fails with 503 while that lasts.
+4. **The token check and the three invitation actions have no tests, and the repository has no CI.**
+5. **Production mode tells the staging file from its own by comparing two strings**, so `/data//x` and `/data/x` count as different. Two other things still hold: accounts are kept per issuer, and an unredeemed staging invitation matches only under staging's recipient key.
+6. **The script and the secret key**, as said in step 3.
 
 ## What an agent may do here
 

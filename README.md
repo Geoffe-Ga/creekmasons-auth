@@ -111,8 +111,14 @@ npm test
 
 ## Macro staging
 
-Enable this flow only on the isolated staging auth service using a Clerk Development
-instance. Mount a persistent volume and point `PILOT_STATE_PATH` to an absolute path on
+This section describes the pilot as it was first built, on staging. It also runs on
+Production: [docs/runbooks/pilot-production.md](docs/runbooks/pilot-production.md) is the
+account of that, and where the two differ the runbook is right. On Production the state
+file is `PILOT_PRODUCTION_STATE_PATH`, never `PILOT_STATE_PATH`, and the MCP servers call
+this app at its public HTTPS address, not over private networking.
+
+On staging, enable this flow only on the isolated staging auth service using a Clerk
+Development instance. Mount a persistent volume and point `PILOT_STATE_PATH` to an absolute path on
 it, such as `/data/pilot.sqlite3`. Run a single replica. The existing public sign-in keeps
 working when these optional variables are absent.
 
