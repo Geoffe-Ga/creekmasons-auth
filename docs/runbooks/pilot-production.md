@@ -18,8 +18,8 @@ A table like this goes out of date; the checks do not. Every step below ends wit
 | Clerk Production: the fifteen scopes | **Not there.** The owner's step, and the one everything below waits for. | 3.2 |
 | Clerk Production: the seventeen clients | Not done. The script was run with `--apply` on 2026-12-16 and Clerk refused every client with `form_param_value_invalid (scopes)`, which is what a missing scope looks like. Nothing was registered. Run it again once the scopes exist. | 3.3 |
 | Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
-| Gateway change in the six newer goblins | Written and tested, one commit for each repository, **not pushed**: the agent that wrote them was refused when it pushed to those repositories. The change is given in full in step 4. | 4 |
-| Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. Macro and Iron need no code change and can move as soon as their clients are `ready`. | 5 |
+| Gateway change in the six newer goblins | Done on 2026-12-16. Merged in all six repositories and deployed to each staging service, by hand and one at a time: a merge does not deploy a goblin (see step 4). The variable is still unset, so each goblin answers exactly as before. | 4 |
+| Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. All eight can move as soon as their clients are `ready`: Macro and Iron first, since their code has read these variables since the pilot began. | 5 |
 | A person trying it | Not done. | 6 |
 
 ## How a request is checked
@@ -136,7 +136,11 @@ and, in `authorize`, in place of the fixed `http.client.HTTPConnection("creekmas
 
 In the four Node images the `apt-get install` line gains `ca-certificates`. Each repository's `tests/test_workshop_transport.py` gains tests that the default is the private address, that an HTTPS address is called over TLS on the port given, and that any other plain-HTTP address, a path, a query, a user name or an impossible port stops the gateway at start.
 
-How it was checked: each gateway was run against a local TLS server. With a certificate it did not trust, it answered 503 and the server saw no request. With a trusted one, the token and the key arrived at the right path. That the slim Node image holds no CA certificates was checked by running the image. Building the changed image was not possible where this was written, so **the first deploy of each is the first real test of the package being there**: the 401-or-503 check in step 5 tells.
+How it was checked: each gateway was run against a local TLS server. With a certificate it did not trust, it answered 503 and the server saw no request. With a trusted one, the token and the key arrived at the right path. That the slim Node image holds no CA certificates was checked by running the image. Railway built the four changed Node images on 2026-12-16 and each build log shows `ca-certificates` being installed. No goblin has made a real HTTPS call to this app yet, because the variable is unset: **the 401-or-503 check in step 5 is the first real test of that**.
+
+**Merging does not deploy a goblin.** The services in the `creekmasons-pilot` project have no deployment trigger, so a merge to `main` changes nothing that is running (Macro and Iron are deployed from their `codex/<product>-pilot-staging` branches the same way). Deploy the merged commit yourself, from the service's page in Railway or with the API's `serviceInstanceDeployV2` and the commit's full SHA, one goblin at a time. Then run the check in step 5: with the three variables unchanged it answers 401 and the metadata still names the Development issuer. On 2026-12-16 all six did.
+
+Shoppin's pull request also moved `dependency-cruiser` from 17 to 18. Its dependency audit had begun failing on `main`, on an advisory for a version of `semver` that release 17 pins, and no pull request there could pass until that was fixed.
 
 ### 5. Each goblin gets three variables
 
