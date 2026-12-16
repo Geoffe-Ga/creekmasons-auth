@@ -4,17 +4,23 @@ The eight Workshop MCP servers (the "goblins": Macro, Iron, Freedom, Gumption, H
 
 Read [the production runbook](production.md) first: it says what runs where.
 
-## State on 2026-12-13
+## State on 2026-12-16
 
-**Not moved yet.** The goblins still use Development sign-in through `creekmasons-auth-staging.up.railway.app`. Everything below marked *prepared* exists on a branch or as a local commit and has changed nothing that is running. This section is rewritten when a step is done.
+**Being moved.** The goblins still use Development sign-in through `creekmasons-auth-staging.up.railway.app` until step 5 is done for each.
 
-| Piece | State |
-| --- | --- |
-| Pilot code in this repository | *Prepared*: merged with `main` on the branch `claude/optimistic-newton-p179l5`. 40 of 40 tests pass and the app builds. Not on `main`. |
-| Gateway change in the six newer goblins | *Prepared*: one commit in each repository, not pushed. |
-| Storage volume and pilot variables on the production account service | Not done. |
-| Clerk Production: MCP servers, scopes, clients | Not done. Production has no MCP server, scope or client registered. |
-| Each goblin's three variables | Not done. |
+A table like this goes out of date; the checks do not. Every step below ends with a check that needs no account, so run the check before trusting a row.
+
+| Piece | State when this was written | Step |
+| --- | --- | --- |
+| Pilot code in this repository | On `main`, with this runbook. 40 of 40 tests passed and the app built. This repository has no CI: those were run by hand. | 1 |
+| Storage volume and pilot variables on the production account service | Not done. | 2 |
+| Clerk Production: the eight MCP server addresses | Done on 2026-12-16, all eight read back. | 3.1 |
+| Clerk Production: the fifteen scopes | The owner's step. Not known to be done. | 3.2 |
+| Clerk Production: the seventeen clients | Not done. | 3.3 |
+| Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
+| Gateway change in the six newer goblins | Written and tested, one commit for each repository, **not pushed**: the agent that wrote them was refused when it pushed to those repositories. The change is given in full in step 4. | 4 |
+| Each goblin's three variables | Not done. | 5 |
+| A person trying it | Not done. | 6 |
 
 ## How a request is checked
 
@@ -87,6 +93,46 @@ Macro and Iron already read this app's address from `CREEKMASONS_PRIVATE_ORIGIN`
 Four of them (Freedom, Gumption, Mood, Shoppin) are built on Node's slim image, which contains no CA certificates. Without `ca-certificates` in the image every HTTPS call fails verification and every request is answered 503, while the health check stays green. The change adds the package. Habit and Wavelength are built on Python's image, which has them.
 
 Merged with the variable unset, a goblin behaves exactly as before.
+
+The change to `gateway.py`, which is the same in all six (Wavelength's copy has type hints):
+
+```python
+from urllib.parse import urlsplit
+
+# The account service that checks every token. The token and the service key
+# travel on this connection, so plain HTTP is accepted only for a service on
+# Railway's private network; any other address must be HTTPS.
+ACCOUNT_SERVICE = os.getenv(
+    "CREEKMASONS_PRIVATE_ORIGIN", "http://creekmasons-auth.railway.internal:8080"
+)
+if (
+    len(KEY) < 32
+    or not re.fullmatch(r"https://[a-zA-Z0-9.-]+", ISSUER)
+    or not re.fullmatch(
+        r"https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?"
+        r"|http://[a-zA-Z0-9-]+\.railway\.internal(:[0-9]{1,5})?",
+        ACCOUNT_SERVICE,
+    )
+):
+    raise RuntimeError("Workshop service authentication configuration is missing")
+ACCOUNT = urlsplit(ACCOUNT_SERVICE)
+ACCOUNT_PORT = ACCOUNT.port  # Reading it here refuses a port that cannot exist.
+```
+
+and, in `authorize`, in place of the fixed `http.client.HTTPConnection("creekmasons-auth.railway.internal", 8080, timeout=8)`:
+
+```python
+    connect = (
+        http.client.HTTPSConnection
+        if ACCOUNT.scheme == "https"
+        else http.client.HTTPConnection
+    )
+    client = connect(ACCOUNT.hostname, ACCOUNT_PORT, timeout=8)
+```
+
+In the four Node images the `apt-get install` line gains `ca-certificates`. Each repository's `tests/test_workshop_transport.py` gains tests that the default is the private address, that an HTTPS address is called over TLS on the port given, and that any other plain-HTTP address, a path, a query, a user name or an impossible port stops the gateway at start.
+
+How it was checked: each gateway was run against a local TLS server. With a certificate it did not trust, it answered 503 and the server saw no request. With a trusted one, the token and the key arrived at the right path. That the slim Node image holds no CA certificates was checked by running the image. Building the changed image was not possible where this was written, so **the first deploy of each is the first real test of the package being there**: the 401-or-503 check in step 5 tells.
 
 ### 5. Each goblin gets three variables
 
