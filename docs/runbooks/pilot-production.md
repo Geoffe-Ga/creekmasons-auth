@@ -171,9 +171,17 @@ No machine can do this part. As the owner, on Production:
 1. Open `https://auth.geoffe-gallinger.com/account/pilot`, issue an invitation for a product to your own address, and redeem it.
 2. Connect a client (the page gives the settings), sign in when Clerk asks, and agree.
 3. List the goblin's tools and call one.
-4. Take the invitation back and confirm the next call is refused.
+
+Do **not** finish by taking your own invitation back, unless it is for a product and a client you will never use from that account again: see the first rule below. To see a refusal, take back an invitation issued to a second account kept for testing.
 
 Until someone has done this, say that it has not been done.
+
+#### Two rules of the invitation store to know first
+
+Both are in `lib/pilot-store.ts`, both are held by its tests, and both were in the pilot before the move. They refuse more than a person would expect, and nothing in the app undoes them.
+
+1. **Taking an invitation back locks that client out of that product for that account, for good.** A new invitation to the same person can be redeemed, but the client they used before (hosted Claude, say) is still refused for that product. A client they had not used still works. The reason is that this app cannot cancel a refresh token Clerk has issued, so it stops trusting the client that holds one. The only way back is a different account, or editing the SQLite file by hand, which nothing here does.
+2. **An OpenClaw or local connection is accepted with the first access token it presents, and no other.** When that token runs out and the client signs in again, the new token is refused, and a new invitation does not help (rule 1). Hosted Claude is the exception: it renews its own tokens and keeps working, limited to the scopes agreed the first time. How long a Clerk access token lasts was not measured when this was written.
 
 ### 7. The links
 
