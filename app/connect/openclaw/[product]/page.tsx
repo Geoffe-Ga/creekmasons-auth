@@ -28,8 +28,9 @@ export default async function OpenClawSetup({ params }: { params: Promise<{ prod
           <p>After redeeming your invite, copy the prompt from <Link href="/account/pilot">your pilot account</Link>.</p>
           <ol>
             <li>On the computer running your personal Gateway, run <code>openclaw gateway status</code>. Check that the Gateway is reachable on the default port, 18789.</li>
-            <li>With the server entry configured, run <code>openclaw mcp login {product}-goblin</code>. Use a browser on that same computer and keep the Gateway running through approval.</li>
-            <li>The browser should return to <code>http://127.0.0.1:18789/oauth/mcp/callback</code>. Port 8989 belongs to the offline CLI flow. If it appears, check the Gateway and start a fresh login. Keep the authorization code and the return URL out of chat.</li>
+            <li>With the server entry configured, run <code>openclaw mcp login {product}-goblin</code>. Open the link it prints in a browser on that same computer if you can, and keep the Gateway running until sign-in has finished.</li>
+            <li>The browser should return to <code>http://127.0.0.1:18789/oauth/mcp/callback</code>. Port 8989 belongs to the offline CLI flow. If it appears, check the Gateway and start a fresh login.</li>
+            <li>If that browser does not open, or sign-in fails there, open the same link in the browser on your own device. After you approve, your browser will fail to load an address that starts with <code>http://127.0.0.1:18789/oauth/mcp/callback?</code>. That is expected. Copy the whole address and give it to OpenClaw: paste it into the direct chat where you asked OpenClaw to connect, or run <code>openclaw mcp login {product}-goblin --callback-url &apos;the address&apos;</code> on the Gateway’s computer. The address works once, for that login only. Give it to nothing but OpenClaw, and never put your password or a code sent to your email in a chat.</li>
             <li>Run <code>openclaw mcp probe {product}-goblin --json</code> and confirm that the response lists {name} tools.</li>
           </ol>
         </>
