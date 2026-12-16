@@ -5,7 +5,7 @@ import { hostedClaudeClientId } from "../lib/pilot-config.ts";
 test("hosted setup requires a healthy, admitted client with this product’s scopes", async (t) => {
   const client = {
     client_id: hostedClaudeClientId,
-    scopes: "offline_access nutrition:read nutrition:write workout:read",
+    scopes: "offline_access nutrition:read nutrition:write workouts:read",
     client_id_metadata_document_details: { status: "explicitly_allowed", metadata_status: "ok" },
   };
   for (const [index, [data, expected]] of [

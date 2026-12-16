@@ -104,7 +104,7 @@ test("Iron and Macro grants share an account and revoke independently", () => {
       assert.equal(authorizeProduct(store, "iron", token, now + 1), undefined);
       const macroOwner = authorizeProduct(store, "macro", token, now + 1);
       const ironToken = {
-        ...token, id: "iron-token", scopes: ["workout:read"],
+        ...token, id: "iron-token", scopes: ["workouts:read"],
       };
       const ironOwner = authorizeProduct(store, "iron", ironToken, now + 1);
       assert.ok(macroOwner && ironOwner);
