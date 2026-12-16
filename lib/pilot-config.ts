@@ -1,6 +1,6 @@
 export const pilotProducts = {
   macro: { name: "Macro Goblin", scopes: ["nutrition:read", "nutrition:write"], callbackPort: 18461 },
-  iron: { name: "Iron Goblin", scopes: ["workouts:read", "workouts:write"], callbackPort: 18462 },
+  iron: { name: "Iron Goblin", scopes: ["workout:read", "workout:write"], callbackPort: 18462 },
   freedom: { name: "Freedom Goblin", scopes: ["freedom:read", "freedom:write"], callbackPort: 18463 },
   gumption: { name: "Gumption Goblin", scopes: ["gumption:read", "gumption:write"], callbackPort: 18464 },
   habit: { name: "Habit Goblin", scopes: ["habit:read", "habit:write"], callbackPort: 18465 },
