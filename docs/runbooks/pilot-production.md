@@ -6,7 +6,7 @@ Read [the production runbook](production.md) first: it says what runs where.
 
 ## State on 2026-12-16
 
-**Being moved.** The goblins still use Development sign-in through `creekmasons-auth-staging.up.railway.app` until step 5 is done for each.
+**Moved, and not yet tried by a person.** On 2026-12-16 all eight goblins were switched to Production sign-in through `https://auth.geoffe-gallinger.com`. Each answers the machine check in step 5. Nobody has connected a client on Production yet (step 6).
 
 A table like this goes out of date; the checks do not. Every step below ends with a check that needs no account, so run the check before trusting a row.
 
@@ -15,11 +15,11 @@ A table like this goes out of date; the checks do not. Every step below ends wit
 | Pilot code in this repository | Done. On `main` and deployed to the production account service on 2026-12-16. | 1 |
 | Storage volume and pilot variables on the production account service | Done on 2026-12-16. One volume at `/data`. All sixteen client documents answer 200. The token check answers 401 to each product's own key with a token that cannot be real, and 404 to another product's key. | 2 |
 | Clerk Production: the eight MCP server addresses | Done on 2026-12-16, all eight read back. | 3.1 |
-| Clerk Production: the fifteen scopes | **Thirteen of the fifteen are there**, made by the owner on 2026-12-16. Iron's two are not there under either name that has been tried: Clerk refused `workouts:read` and `workouts:write`, and on the same day refused `workout:read` and `workout:write` ([Iron's scope names](#irons-scope-names)). What the owner did make for Iron is not known. He reads the list in the Dashboard and adds `workouts:read` and `workouts:write`. | 3.2 |
-| Clerk Production: the seventeen clients | **Fourteen of the seventeen are `ready`** (last run with `--apply` on 2026-12-16). Clerk refused Iron's two and Claude's with `form_param_value_invalid (scopes)`, which is what a scope it does not hold looks like. Claude's client asks for every product's scopes at once, so it stays unregistered, and hosted Claude can connect to no goblin, until Iron's two scopes exist. Run the script again then. | 3.3 |
+| Clerk Production: the fifteen scopes | Done on 2026-12-16, by the owner. One was first saved as `workouts.write`, with a full stop, which is why Clerk refused Iron's clients and Claude's until he corrected it ([Iron's scope names](#irons-scope-names)). | 3.2 |
+| Clerk Production: the seventeen clients | Done on 2026-12-16: the script reported all seventeen `ready`. | 3.3 |
 | Clerk Production: registered clients only | The owner's step. Off. | 3.4 |
-| Gateway change in the six newer goblins | Done on 2026-12-16. Merged in all six repositories and deployed to each staging service, by hand and one at a time: a merge does not deploy a goblin (see step 4). The variable is still unset, so each goblin answers exactly as before. | 4 |
-| Each goblin's three variables | Not done, on purpose. A goblin moved before its clients are registered cannot be used by anyone, and on staging it works. All eight can move as soon as their clients are `ready`: Macro and Iron first, since their code has read these variables since the pilot began. | 5 |
+| Gateway change in the six newer goblins | Done on 2026-12-16. Merged in all six repositories and deployed to each service, by hand and one at a time: a merge does not deploy a goblin (see step 4). | 4 |
+| Each goblin's three variables | Done on 2026-12-16, one goblin at a time, Macro and Iron first, each checked before the next. All eight answer 401 to a token that cannot be real, and each one's metadata names `https://clerk.geoffe-gallinger.com` and nothing else. What the variables held before is in [Going back](#going-back). | 5 |
 | A person trying it | Not done. | 6 |
 
 ## How a request is checked
@@ -146,6 +146,8 @@ Shoppin's pull request also moved `dependency-cruiser` from 17 to 18. Its depend
 
 Set these on the goblin's service in the `creekmasons-pilot` Railway project. One goblin at a time: the others keep working on staging.
 
+**Changing a variable deploys the newest commit on the service's branch**, not the commit the service was running. So before changing one, compare the head of that branch with the running commit, and read what lies between them. On 2026-12-16 seven of the eight were already on their branch's head. Macro was one commit behind `codex/macro-pilot-staging` and moved from `b13e152` to `84ac073`, which adds ingress configuration, notes and tests and changes none of Macro's own code.
+
 | Goblin | Issuer | Address of this app | Service key |
 | --- | --- | --- | --- |
 | Macro | `CLERK_ISSUER` | `CREEKMASONS_PRIVATE_ORIGIN` | `CREEKMASONS_MACRO_SERVICE_KEY` |
@@ -230,9 +232,9 @@ Leave dynamic client registration off, and leave Google, Discord and Facebook si
 
 ## Iron's scope names
 
-Iron's scopes are `workouts:read` and `workouts:write`, on both Clerk instances. Clerk Development holds them. On 2026-12-16 Clerk Production did not.
+Iron's scopes are `workouts:read` and `workouts:write`, on both Clerk instances.
 
-**What was tried.** The owner made fifteen scopes by hand on Production. Clerk then accepted every client except Iron's two and Claude's. He thought he had typed `workout`, without the s, and could not open the Dashboard again that day, so the names were changed here to `workout:read` and `workout:write` and the client script was run again. Clerk refused those as well, and the change was undone within the hour. Iron itself was never changed or redeployed.
+**What went wrong on 2026-12-16.** The owner made fifteen scopes by hand on Production, and one was saved as `workouts.write`, with a full stop where the colon belongs. Clerk then accepted every client except Iron's two and Claude's, and said only that their scopes were invalid. He thought he had typed `workout`, without the s, and could not open the Dashboard again that day, so the names were changed here to `workout:read` and `workout:write` and the client script was run again. Clerk refused those as well, and the change was undone within the hour. Iron itself was never changed. When he could read the list he found the full stop, corrected it, and the next run reported all seventeen clients `ready`.
 
 **What cannot be checked from outside.** No tool reads the list of scopes an instance holds. Clerk's public discovery document lists only its built-in scopes. Its sign-in start (`/oauth/authorize`) answers `invalid_scope` for a scope a client may not ask for, and it gave that answer for scopes known to exist as well as for made-up ones, so a refusal there shows nothing. The one test is to register a client that asks for the names: Clerk answers `form_param_value_invalid (scopes)` if it does not hold one of them, and does not say which. So a wrong guess costs a change, a deploy, a run and an undo. Read the list in the Dashboard instead.
 
