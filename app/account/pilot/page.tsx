@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { installPrompt } from "@/lib/install-prompt";
 import { hostedClaudeClientId, isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { loadGrant } from "@/lib/pilot-store";
+import { timeZoneGroups } from "@/lib/time-zones";
 import { OperatorForms, RedeemForm } from "./forms";
 import { InstallPrompt } from "./install";
 
@@ -17,6 +18,7 @@ async function Pilot() {
     return config && sessionClaims.iss === config.issuer ? [{ product, config }] : [];
   });
   if (!enabled.length) return <p>Pilot access is unavailable in this environment.</p>;
+  const zones = timeZoneGroups();
 
   return (
     <div className="pilot">
@@ -41,8 +43,8 @@ async function Pilot() {
               </>
             ) : (
               <>
-                <p>Enter the invite code sent to your verified email and confirm your time zone.</p>
-                <RedeemForm product={product} />
+                <p>Enter the invite code sent to your verified email and choose your time zone.</p>
+                <RedeemForm product={product} zones={zones} />
               </>
             )}
           </section>

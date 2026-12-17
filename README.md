@@ -139,7 +139,8 @@ working when these optional variables are absent.
 
 An operator can issue and revoke codes on `/account/pilot`. Deliver each code privately
 to the address it was issued to. A signed-in tester redeems it with the same verified
-primary email and confirms their time zone. Keep the invite ID for revocation.
+primary email and chooses their time zone from a list, which starts on their
+device's own zone. Keep the invite ID for revocation.
 
 This initial staging path uses a fresh opaque Clerk access token with the exact Macro
 audience, approved client ID and granted `nutrition:read` / `nutrition:write` scopes.

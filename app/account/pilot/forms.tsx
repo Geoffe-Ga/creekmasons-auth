@@ -1,18 +1,45 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { pilotProducts, type PilotProduct } from "@/lib/pilot-config";
+import { offers, withDeviceZone, type TimeZoneGroup } from "@/lib/time-zones";
 import { issue, redeem, revoke, type Result } from "./actions";
 
 const initial: Result = { message: "" };
 
-export function RedeemForm({ product }: { product: PilotProduct }) {
+// Only the browser knows the device's zone. Read this way, the server's page and
+// the browser's first pass both say "none", so they match; then the browser fills it in.
+const neverChanges = () => () => {};
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+const noZone = () => "";
+
+export function RedeemForm({ product, zones }: { product: PilotProduct; zones: TimeZoneGroup[] }) {
   const [state, action, pending] = useActionState(redeem, initial);
+  const device = useSyncExternalStore(neverChanges, deviceZone, noZone);
+  const [chosen, setChosen] = useState<string>();
+  const offered = withDeviceZone(zones, device);
+  // Start on the device's zone; once the person picks, their pick stays, also after a refused code.
+  const timeZone = chosen ?? (offers(offered, device) ? device : "");
+  // React empties a form after each attempt, and does not put back a dropdown whose
+  // value it was given (react-dom 19.3). Put the choice back before the page is drawn.
+  const select = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => {
+    if (select.current && select.current.value !== timeZone) select.current.value = timeZone;
+  });
   return (
     <form action={action}>
         <input type="hidden" name="product" value={product} />
       <label>Invite code<input name="code" required maxLength={43} autoComplete="off" /></label>
-      <label>Time zone<input name="timeZone" required placeholder="America/Los_Angeles" maxLength={128} /></label>
+      <label>Time zone
+        <select ref={select} name="timeZone" required value={timeZone} onChange={(event) => setChosen(event.target.value)}>
+          <option value="">Choose your time zone</option>
+          {offered.map((group) => (
+            <optgroup key={group.region} label={group.region}>
+              {group.zones.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       <button className="button" disabled={pending}>Redeem invite</button>
       <p role="status">{state.message}</p>
     </form>

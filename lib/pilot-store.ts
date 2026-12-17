@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { hostedClaudeClientId, pilotProducts, type PilotProduct } from "./pilot-config.ts";
+import { confirmedTimeZone } from "./time-zones.ts";
 
 const schema = `
   CREATE TABLE IF NOT EXISTS pilot_accounts (
@@ -110,15 +111,9 @@ export function redeemInvite(
   key: string,
   now: number,
 ) {
-  let confirmedZone: string;
-  try {
-    confirmedZone = new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions().timeZone;
-    // Intl also accepts fixed offsets. The account contract requires an IANA zone.
-    if (timeZone.startsWith("+") || timeZone.startsWith("-")) return false;
-  } catch (error) {
-    if (error instanceof RangeError) return false;
-    throw error;
-  }
+  // A dropdown limits what a person picks, not what a request can send.
+  const confirmedZone = confirmedTimeZone(timeZone);
+  if (!confirmedZone) return false;
 
   return transaction(db, () => {
     const invite = db.prepare(`
