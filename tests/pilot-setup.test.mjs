@@ -53,12 +53,38 @@ for (const [product, { scopes }] of Object.entries(pilotProducts)) {
     assert.ok(prompt.indexOf("This pilot uses Clerk Development") < prompt.indexOf("openclaw gateway status"));
     assert.ok(prompt.includes("127.0.0.1:18789/oauth/mcp/callback"));
     assert.ok(prompt.includes("port 8989"));
-    assert.ok(prompt.includes("Never ask me for an authorization code or a callback URL in chat"));
     assert.ok(prompt.includes(`openclaw mcp probe ${product}-goblin --json`));
+
+    // A browser on the Gateway's machine comes first. When that fails, the person may
+    // sign in on their own device and hand back the address their browser ended on.
+    const sameMachine = prompt.indexOf("If I can use a browser on that same machine");
+    const ownDevice = prompt.indexOf("open in the browser on my own device");
+    const handBack = prompt.indexOf(`openclaw mcp login ${product}-goblin --callback-url`);
+    const probe = prompt.indexOf(`openclaw mcp probe ${product}-goblin --json`);
+    assert.ok(prompt.indexOf(`Start a fresh openclaw mcp login ${product}-goblin on that machine`) < sameMachine);
+    assert.ok(sameMachine < ownDevice && ownDevice < handBack && handBack < probe);
+    const fallback = prompt.slice(sameMachine, probe);
+    assert.ok(fallback.includes("If that browser does not open, if sign-in fails there, or if OpenClaw runs on a machine I cannot browse from"));
+    assert.ok(fallback.includes("only in a direct chat with me"));
+    assert.ok(fallback.includes("starts with http://127.0.0.1:18789/oauth/mcp/callback?"));
+    assert.ok(fallback.includes("including state and any iss value"));
+    assert.ok(fallback.includes("It is the one sign-in detail that may pass through this chat"));
+    // What the person pastes goes into a command, so it is checked first and used once.
+    assert.ok(fallback.includes("no spaces or quote marks"));
+    assert.ok(fallback.includes("Use it once"));
+    assert.ok(fallback.includes("never repeat it back, save it or write it to a file or a log"));
+    assert.ok(fallback.includes("Never ask me for my password, a code sent to my email, a token or anything else"));
+    assert.ok(fallback.includes("start a fresh login instead of trying it again"));
+    // The old rule forbade the very thing the fallback needs.
+    assert.ok(!prompt.includes("Never ask me for an authorization code or a callback URL in chat"));
+    // The offline flow's bare code is still not asked for.
+    assert.ok(!prompt.includes("--code"));
+
     for (const status of ["unknown", "unregistered", "scopes"]) {
       const pending = installPrompt(product, { production: false, issuer, resource, clientId, localClientId }, "UTC", true, status, "configured");
       assert.ok(pending.includes(`/connect/openclaw/${product}`));
       assert.ok(!pending.includes(`openclaw mcp login ${product}-goblin`));
+      assert.ok(!pending.includes("--callback-url"));
       assert.ok(!pending.includes(clientId));
     }
     for (const status of ["unregistered", "admission", "metadata", "scopes", "unknown"]) {
