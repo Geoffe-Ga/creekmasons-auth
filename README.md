@@ -110,6 +110,8 @@ npm run build
 npm test
 ```
 
+CI runs the same three on every pull request, with a dependency audit, a secret scan and CodeQL code scanning (`.github/workflows/ci.yml`).
+
 `GET /healthz` reports whether keys are configured. It checks local configuration. A real sign-in is the end-to-end check of the Clerk instance.
 
 [Clerk Next.js quickstart](https://clerk.com/docs/nextjs/getting-started/quickstart) · [Clerk CLI](https://clerk.com/docs/cli)
