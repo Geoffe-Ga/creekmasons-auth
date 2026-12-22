@@ -1,0 +1,10 @@
+# What the secret scan in CI may pass over. Never add a path here, or a value
+# that could be a real key.
+title = "Creekmasons Auth secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The made-up token the pilot runbook sends to check that it is refused"
+regexes = ['''^oat_not_a_real_token$''']
