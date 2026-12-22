@@ -1,0 +1,26 @@
+# Dependabot version updates, and how its security updates are grouped.
+#
+# Alerts and security updates are repository settings (Settings > Advanced
+# Security). This file cannot turn them on.
+#
+# Each ecosystem gets one weekly pull request for its minor and patch updates,
+# so CI runs once and one merge covers them. A major version comes alone,
+# because it may need code changes.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Los_Angeles
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
