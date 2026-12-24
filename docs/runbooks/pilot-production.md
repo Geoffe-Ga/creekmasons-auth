@@ -74,7 +74,7 @@ Four things, and the order matters because Clerk fetches each client document wh
 
 1. **The eight MCP server addresses.** An agent with the Clerk tools can do this (`configure_mcp_server`, one call per address). The first one also switches on the audience claim and client registration by metadata document, and sets the refresh token grace period to 30 seconds.
 2. **The fifteen scopes.** The owner, in the Dashboard. See [the owner's steps](#the-owners-steps-in-the-clerk-dashboard). Spell them exactly: [Iron's scope names](#irons-scope-names) is what a slip costs.
-3. **The seventeen clients.** Each product has two (`-openclaw.json` and `-local.json` under `/oauth/clients/`), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
+3. **The twenty-five clients.** Each product has three (`-openclaw.json`, `-local.json` and `-web.json` under `/oauth/clients/`; the last is for the dashboard page and gets only the scope that reads), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
 
    ```sh
    node scripts/workshop-clients.mjs --production          # report only
@@ -84,9 +84,16 @@ Four things, and the order matters because Clerk fetches each client document wh
    It prints each client's address and its state: `ready`, `registration pending`, `scopes pending` or `metadata pending`. It prints no key in any normal run. Review found one case where it would: a Clerk secret key with a line break in the middle makes the platform's own error quote it. Such a key cannot sign anyone in either, so run the script only on a service where sign-in works. Without `--production` it refuses to read or change a Production instance.
 
    There is no shell on the service, so on 2026-12-16 it was run as a one-time pre-deploy command: set the service's pre-deploy command to `node scripts/workshop-clients.mjs --production --apply || true`, redeploy, read the lines it printed in that deployment's log, then set the pre-deploy command back to nothing. The `|| true` matters: the script exits with an error until every client is `ready`, and a failed pre-deploy command stops the deploy. The earlier deployment keeps serving the client documents while it runs, which Clerk needs. Remove the command afterwards whatever happened, or it runs on every deploy. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
+
+   **Adding the eight dashboard clients** (written 2026-12-23, not yet run). Clerk reads each client's document from the service that is live, so the documents must be live first:
+
+   1. Merge the change that adds `-web.json` and let the account service deploy it.
+   2. Check that `https://auth.geoffe-gallinger.com/oauth/clients/macro-web.json` answers 200.
+   3. Only then set the pre-deploy command above and redeploy. A run in the same deploy as step 1 finds eight missing documents.
+   4. The log should show all twenty-five clients `ready`. Clear the pre-deploy command.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
-Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts three client IDs for each product and nothing else), so the switch is a second lock and not the only one.
+Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts four client IDs for each product, counting Claude's and nothing else), so the switch is a second lock and not the only one.
 
 **Check:** `https://auth.geoffe-gallinger.com/connect/openclaw/<product>` says sign-in uses Clerk Production and shows the connection steps, and `/connect/claude/<product>` shows them too. Either page says in words what is missing when a client is not registered, not allowed, or lacks a scope. Both pages are public and show nothing private.
 
@@ -190,8 +197,8 @@ Until someone has done this, say that it has not been done.
 
 Both are in `lib/pilot-store.ts`, both are held by its tests, and both were in the pilot before the move. They refuse more than a person would expect, and nothing in the app undoes them.
 
-1. **Taking an invitation back locks that client out of that product for that account, for good.** A new invitation to the same person can be redeemed, but the client they used before (hosted Claude, say) is still refused for that product. A client they had not used still works. The reason is that this app cannot cancel a refresh token Clerk has issued, so it stops trusting the client that holds one. The only way back is a different account, or editing the SQLite file by hand, which nothing here does.
-2. **An OpenClaw or local connection is accepted with the first access token it presents, and no other.** When that token runs out and the client signs in again, the new token is refused, and a new invitation does not help (rule 1). Hosted Claude is the exception: it renews its own tokens and keeps working, limited to the scopes agreed the first time. How long a Clerk access token lasts was not measured when this was written.
+1. **Taking an invitation back locks that client out of that product for that account, for good.** A new invitation to the same person can be redeemed, but the client they used before (hosted Claude, say) is still refused for that product. A client they had not used still works. This covers the dashboard page too, and there is no second dashboard client to turn to. The reason is that this app cannot cancel a refresh token Clerk has issued, so it stops trusting the client that holds one. The only way back is a different account, or editing the SQLite file by hand, which nothing here does.
+2. **An OpenClaw or local connection is accepted with the first access token it presents, and no other.** When that token runs out and the client signs in again, the new token is refused, and a new invitation does not help (rule 1). Hosted Claude is the exception: it renews its own tokens and keeps working, limited to the scopes agreed the first time. The dashboard page is the other exception: it forgets its tokens and signs in again on each visit, and it only ever gets the scope that reads. How long a Clerk access token lasts was not measured when this was written.
 
 Smaller things, also true before the move:
 
@@ -224,7 +231,7 @@ Open the Clerk Dashboard, choose the application, then the **Production** instan
 
    Macro uses the `nutrition` pair and Iron the `workouts` pair, with an s. Wavelength has no write scope. A key cannot be checked from outside the Dashboard, so read each one back after saving it. The description to give each one is in [what people read when they approve a goblin](../oauth-scope-text.md).
 
-2. **Say when that is done**, so the clients can be registered (step 3.3 above). If you would rather do that by hand: **OAuth applications → Add application → Pre-register CIMD client**, once for each of the seventeen addresses, giving each its product's scopes and Claude's all fifteen, and check that each says its metadata was fetched.
+2. **Say when that is done**, so the clients can be registered (step 3.3 above). If you would rather do that by hand: **OAuth applications → Add application → Pre-register CIMD client**, once for each of the twenty-five addresses, giving each its product's scopes (the `-web.json` ones only the scope that reads) and Claude's all fifteen, and check that each says its metadata was fetched.
 
 3. **Let in registered clients only.** In the OAuth applications settings, restrict client registration by metadata document to pre-registered clients, and block clients that are allowed implicitly. Development has both on; make Production match. (These are the settings Clerk's tools report as `client_id_metadata_documents_only_allow_pre_registered_clients` and `client_id_metadata_documents_block_implicitly_allowed_clients`. The Dashboard's wording was not visible when this was written.)
 
@@ -278,7 +285,7 @@ An outline, not a recipe: check each point against the code before relying on it
 1. Add the product to `pilotProducts` in `lib/pilot-config.ts`: its name, its scopes, and a local callback port no other product uses. Nothing else in this app names products.
 2. Its address must be `https://geoffe-gallinger.com/workshop/<product>-goblin/mcp`: `pilotConfig` accepts no other shape. The personal site routes that path to the ingress service, which needs to know the product too. Both are outside this repository.
 3. The server serves its protected-resource metadata, answers a request with no token with 401 and a `WWW-Authenticate` header, and sends every token to `POST /api/internal/pilot/<product>/authorize` on this app with the `X-Creekmasons-Service-Key` header. Anything but 200 is a refusal. It keeps each account's data under the `account_id` in the answer and allows only the scopes in the answer. The `gateway.py` the six newer goblins share does all of this.
-4. Then the same steps as above for one product: its three variables here, its address, scopes and two clients on Clerk (plus its scopes on Claude's client), and its three variables on the server.
+4. Then the same steps as above for one product: its three variables here, its address, scopes and three clients on Clerk (plus its scopes on Claude's client), and its three variables on the server.
 
 ## Gaps found in review
 

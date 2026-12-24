@@ -199,7 +199,8 @@ revocation flow in staging. For each lowercase product name, configure
 services via a Railway variable reference.
 
 Register each resource in Clerk Development. Pre-register the product’s
-`-openclaw.json` and `-local.json` clients and give each its advertised scopes.
+`-openclaw.json`, `-local.json` and `-web.json` clients and give each its
+advertised scopes. `-web.json` signs in the dashboard page and only reads.
 Add the same scopes to Claude’s published identity for hosted Claude access.
 The scopes are `<product>:read` and `<product>:write`. Wavelength uses
 only `wavelength:read`. Each local client metadata document publishes its own

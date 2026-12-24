@@ -15,6 +15,11 @@ export type PilotProduct = keyof typeof pilotProducts;
 
 export const hostedClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 
+/** The scopes a client that may only look is given: every one that reads. */
+export function readScopes(product: PilotProduct): string[] {
+  return pilotProducts[product].scopes.filter((scope) => scope.endsWith(":read"));
+}
+
 export function isPilotProduct(value: unknown): value is PilotProduct {
   return typeof value === "string" && Object.hasOwn(pilotProducts, value);
 }
@@ -63,7 +68,13 @@ export function pilotConfig(product: PilotProduct) {
   const issuerHost = new URL(issuer).host;
   if (frontend !== `${issuerHost}$` || (production && issuerHost.endsWith(".accounts.dev"))) return;
   const localClientId = new URL(`${product}-local.json`, clientId).href;
-  return { path, recipientKey, issuer, production, resource, clientId, localClientId, serviceKey };
+  // The dashboard page on the Workshop site signs in from the browser, to read only.
+  const webClientId = new URL(`${product}-web.json`, clientId).href;
+  const dashboardUrl = new URL(`/workshop/${product}-goblin/dashboard/`, resource).href;
+  return {
+    path, recipientKey, issuer, production, resource, serviceKey,
+    clientId, localClientId, webClientId, dashboardUrl,
+  };
 }
 
 // Older installations used a list. Only an unambiguous single subject may manage invites.

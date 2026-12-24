@@ -1,6 +1,6 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { hostedClaudeClientId, isPilotProduct, pilotConfig } from "@/lib/pilot-config";
+import { hostedClaudeClientId, isPilotProduct, pilotConfig, readScopes } from "@/lib/pilot-config";
 import { authorizeProduct, withPilotStore } from "@/lib/pilot-store";
 
 function denial(status: number) {
@@ -40,7 +40,8 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       || token.aud?.length !== 1 || token.aud[0] !== config.resource || token.act) {
       return denial(401);
     }
-    if (![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
+    const web = token.clientId === config.webClientId;
+    if (!web && ![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
       return denial(403);
     }
     const now = Math.floor(Date.now() / 1000);
@@ -51,7 +52,9 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       id: token.id,
       createdAt: epochSeconds(token.createdAt),
       expiresAt: epochSeconds(expiration),
-      scopes: token.scopes,
+      // The dashboard can only look, whatever its token says.
+      scopes: web ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
+      signsInAfresh: web,
     }, now));
     return result
       ? Response.json(result, { headers: { "Cache-Control": "no-store" } })
