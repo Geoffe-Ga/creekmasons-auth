@@ -222,7 +222,7 @@ Open the Clerk Dashboard, choose the application, then the **Production** instan
    wavelength:read
    ```
 
-   Macro uses the `nutrition` pair and Iron the `workouts` pair, with an s. Wavelength has no write scope. A key cannot be checked from outside the Dashboard, so read each one back after saving it.
+   Macro uses the `nutrition` pair and Iron the `workouts` pair, with an s. Wavelength has no write scope. A key cannot be checked from outside the Dashboard, so read each one back after saving it. The description to give each one is in [what people read when they approve a goblin](../oauth-scope-text.md).
 
 2. **Say when that is done**, so the clients can be registered (step 3.3 above). If you would rather do that by hand: **OAuth applications → Add application → Pre-register CIMD client**, once for each of the seventeen addresses, giving each its product's scopes and Claude's all fifteen, and check that each says its metadata was fetched.
 

@@ -11,6 +11,8 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
   return Response.json({
     client_id: local ? config.localClientId : config.clientId,
     client_name: `${pilotProducts[product].name} – ${local ? "Local MCP connector" : "OpenClaw"}`,
+    // Clerk copies this picture onto its consent screen.
+    logo_uri: new URL(`/goblins/${product}.png`, config.clientId).href,
     redirect_uris: local
       ? [`http://127.0.0.1:${pilotProducts[product].callbackPort}/oauth/callback`]
       : ["http://127.0.0.1:8989/oauth/callback", "http://127.0.0.1:18789/oauth/mcp/callback"],

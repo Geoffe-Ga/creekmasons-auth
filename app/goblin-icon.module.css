@@ -1,0 +1,7 @@
+.icon {
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: .4em;
+  border-radius: var(--radius);
+  vertical-align: -.3em;
+}

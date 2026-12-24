@@ -1,13 +1,17 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { connectorSetupStatus } from "@/lib/connector-setup";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GoblinIcon } from "@/app/goblin-icon";
 import { installPrompt } from "@/lib/install-prompt";
 import { hostedClaudeClientId, isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { loadGrant } from "@/lib/pilot-store";
 import { timeZoneGroups } from "@/lib/time-zones";
 import { OperatorForms, RedeemForm } from "./forms";
 import { InstallPrompt } from "./install";
+
+export const metadata: Metadata = { title: "Your Goblin pilots · Creekmasons Account" };
 
 async function Pilot() {
   const session = await auth();
@@ -25,7 +29,7 @@ async function Pilot() {
       <h1>Your Goblin pilots</h1>
       {enabled.map(async ({ product, config }) => {
         const grant = loadGrant(config.path, product, config.issuer, userId);
-        const { name } = pilotProducts[product];
+        const { name, summary } = pilotProducts[product];
         const [claude, openClaw, local] = grant ? await Promise.all([
           connectorSetupStatus(product, hostedClaudeClientId),
           connectorSetupStatus(product, config.clientId),
@@ -33,7 +37,8 @@ async function Pilot() {
         ]) : ["unknown", "unknown", "unknown"] as const;
         return (
           <section key={product} className="sheet">
-            <h2>{name}</h2>
+            <h2><GoblinIcon product={product} />{name}</h2>
+            <p>{summary}</p>
             {grant ? (
               <>
                 <p className="account-zone">Time zone · {grant.time_zone}</p>
