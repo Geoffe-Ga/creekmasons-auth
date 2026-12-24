@@ -87,6 +87,29 @@ test("verified invite binds one tenant and one scoped OAuth token until revocati
   }
 });
 
+test("the dashboard can sign in again on each visit, within what it was first allowed", () => {
+  const now = 150_000;
+  const directory = mkdtempSync(join(tmpdir(), "creekmasons-dashboard-"));
+  try {
+    withPilotStore(join(directory, "state.sqlite3"), (store) => {
+      const invite = issueInvite(store, "macro", identity.verifiedEmail, key, now);
+      assert.equal(redeemInvite(store, "macro", identity, invite.code, "UTC", key, now), true);
+      const visit = (id, createdAt, scopes = ["nutrition:read"]) => authorizeProduct(store, "macro", {
+        issuer: identity.issuer, subject: identity.subject, clientId: "https://auth.example.test/macro-web.json",
+        id, createdAt, expiresAt: now + 60, scopes, signsInAfresh: true,
+      }, createdAt);
+      const first = visit("first", now + 1);
+      assert.deepEqual(first.scopes, ["nutrition:read"]);
+      assert.deepEqual(visit("second", now + 2), first);
+      assert.deepEqual(visit("third", now + 3, ["nutrition:read", "nutrition:write"]), first);
+      assert.equal(revokeInvite(store, "macro", invite.id), true);
+      assert.equal(visit("fourth", now + 4), undefined);
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("Iron and Macro grants share an account and revoke independently", () => {
   const now = 200_000;
   const directory = mkdtempSync(join(tmpdir(), "creekmasons-products-"));

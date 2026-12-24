@@ -55,6 +55,8 @@ export type VerifiedPilotToken = {
   createdAt: number;
   expiresAt: number;
   scopes: string[];
+  /** The dashboard, which keeps no token and so brings a new one on each visit. */
+  signsInAfresh?: boolean;
 };
 
 function tokenDigest(value: string) {
@@ -180,9 +182,11 @@ export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token:
       SELECT consent_mask, token_digest FROM pilot_connections WHERE invite_id = ? AND client_id = ?
     `).get(grant.invite_id, token.clientId) as { consent_mask: number; token_digest: string } | undefined;
     if (!current) return;
-    // Hosted Claude renews tokens in its connector. Keep the original consent ceiling
-    // on the active invite. The private route has verified this token and its audience.
-    if (token.clientId !== hostedClaudeClientId && current.token_digest !== fingerprint) return;
+    // Hosted Claude renews tokens in its connector, and the dashboard signs in on each
+    // visit because it stores none. Keep the original consent ceiling on the active
+    // invite. The private route has verified this token and its audience.
+    if (token.clientId !== hostedClaudeClientId && !token.signsInAfresh
+      && current.token_digest !== fingerprint) return;
     const scopes = productScopes.filter((_, index) =>
       (consentMask & current.consent_mask & (1 << index)) !== 0);
     if (scopes.length) return { account_id: grant.account_id, time_zone: grant.time_zone, scopes };

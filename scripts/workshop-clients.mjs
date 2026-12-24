@@ -1,6 +1,6 @@
 // Run on the account service, in that service's own environment: it reads and
 // changes the Clerk instance whose keys the service holds. Nothing here prints a key.
-import { hostedClaudeClientId, pilotConfig, pilotProducts } from "../lib/pilot-config.ts";
+import { hostedClaudeClientId, pilotConfig, pilotProducts, readScopes } from "../lib/pilot-config.ts";
 
 // The Production instance is read or changed only when the caller names it.
 export function targets(live = false) {
@@ -18,6 +18,7 @@ export function targets(live = false) {
     const scopes = pilotProducts[product].scopes;
     clients.set(config.clientId, scopes);
     clients.set(config.localClientId, scopes);
+    clients.set(config.webClientId, readScopes(product));
     hostedScopes.push(...scopes);
   }
   clients.set(hostedClaudeClientId, hostedScopes);
