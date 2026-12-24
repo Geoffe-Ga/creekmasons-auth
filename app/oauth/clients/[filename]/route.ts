@@ -27,8 +27,8 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
     logo_uri: new URL(`/goblins/${product}.png`, config.clientId).href,
     redirect_uris: client.redirects,
     scope: client.scopes.join(" "),
-    // Widgets refresh with nobody there to sign in, so they alone may renew a token.
-    // That is also what offline_access above asks for.
+    // Widgets refresh with nobody there to sign in, so they ask to renew their token, here
+    // and with offline_access above.
     grant_types: match?.[2] === "widgets" ? ["authorization_code", "refresh_token"] : ["authorization_code"],
     response_types: ["code"],
     token_endpoint_auth_method: "none",
