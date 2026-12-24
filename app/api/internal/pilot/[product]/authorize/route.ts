@@ -40,8 +40,8 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       || token.aud?.length !== 1 || token.aud[0] !== config.resource || token.act) {
       return denial(401);
     }
-    const web = token.clientId === config.webClientId;
-    if (!web && ![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
+    const readsOnly = [config.webClientId, config.widgetsClientId].includes(token.clientId);
+    if (!readsOnly && ![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
       return denial(403);
     }
     const now = Math.floor(Date.now() / 1000);
@@ -52,9 +52,9 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       id: token.id,
       createdAt: epochSeconds(token.createdAt),
       expiresAt: epochSeconds(expiration),
-      // The dashboard can only look, whatever its token says.
-      scopes: web ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
-      signsInAfresh: web,
+      // The dashboard and the widgets can only look, whatever their token says.
+      scopes: readsOnly ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
+      signsInAfresh: readsOnly,
     }, now));
     return result
       ? Response.json(result, { headers: { "Cache-Control": "no-store" } })

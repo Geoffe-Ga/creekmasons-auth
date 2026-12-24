@@ -76,24 +76,30 @@ for (const [product, { name, scopes }] of Object.entries(pilotProducts)) {
     assert.deepEqual(await ask(product, `${product}-chat`, clientId, scopes), [200, scopes]);
     assert.deepEqual(await ask(product, `${product}-3`, webClientId, scopes), [200, readScopes(product)]);
     assert.deepEqual(await ask(product, `${product}-chat`, clientId, scopes), [200, scopes]);
-    // Only the dashboard may bring a second token.
+    // The iPhone widgets hear the same as the dashboard, also after they renew.
+    const { widgetsClientId } = pilotConfig(product);
+    assert.deepEqual(await ask(product, `${product}-widget-1`, widgetsClientId, scopes), [200, readScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-widget-2`, widgetsClientId, scopes), [200, readScopes(product)]);
+    // Only those two may bring a second token.
     assert.deepEqual(await ask(product, `${product}-chat-2`, clientId, scopes), [403, undefined]);
     const writes = scopes.filter((scope) => !readScopes(product).includes(scope));
     if (writes.length) assert.deepEqual(await ask(product, `${product}-4`, webClientId, writes), [403, undefined]);
   });
 }
 
-test("a dashboard token is worth nothing to another goblin, another person or a revoked invitation", async () => {
-  const { webClientId } = pilotConfig("mood");
-  const read = ["mood:read"];
-  assert.deepEqual(await ask("freedom", "crossed", webClientId, ["freedom:read"]), [403, undefined]);
-  assert.deepEqual(await ask("mood", "stranger", webClientId, read, "user_uninvited"), [403, undefined]);
-  withPilotStore(process.env.PILOT_STATE_PATH, (store) => {
-    const { id } = store.prepare("SELECT id FROM pilot_invites WHERE product = 'mood'").get();
-    assert.equal(revokeInvite(store, "mood", id), true);
+for (const [reader, product, other] of [["webClientId", "mood", "freedom"], ["widgetsClientId", "habit", "gumption"]]) {
+  test(`a ${reader} token is worth nothing to another goblin, another person or a revoked invitation`, async () => {
+    const client = pilotConfig(product)[reader];
+    const read = readScopes(product);
+    assert.deepEqual(await ask(other, `${reader}-crossed`, client, readScopes(other)), [403, undefined]);
+    assert.deepEqual(await ask(product, `${reader}-stranger`, client, read, "user_uninvited"), [403, undefined]);
+    withPilotStore(process.env.PILOT_STATE_PATH, (store) => {
+      const { id } = store.prepare("SELECT id FROM pilot_invites WHERE product = ?").get(product);
+      assert.equal(revokeInvite(store, product, id), true);
+    });
+    assert.deepEqual(await ask(product, `${reader}-revoked`, client, read), [403, undefined]);
+    // Inviting the same person again does not let the same client back in (rule 1 in the runbook).
+    invite(product);
+    assert.deepEqual(await ask(product, `${reader}-again`, client, read), [403, undefined]);
   });
-  assert.deepEqual(await ask("mood", "revoked", webClientId, read), [403, undefined]);
-  // Inviting the same person again does not let the same client back in (rule 1 in the runbook).
-  invite("mood");
-  assert.deepEqual(await ask("mood", "again", webClientId, read), [403, undefined]);
-});
+}

@@ -34,6 +34,18 @@ for (const [product, { name }] of Object.entries(pilotProducts)) {
     assert.deepEqual(web.grant_types, ["authorization_code"]);
     assert.equal(web.token_endpoint_auth_method, "none");
   });
+
+  test(`${name}'s iPhone widget can only read, and may renew its token`, async () => {
+    const widgets = await document(`${product}-widgets.json`);
+    assert.equal(widgets.client_id, `https://auth.example.test/oauth/clients/${product}-widgets.json`);
+    assert.equal(widgets.client_id, pilotConfig(product).widgetsClientId);
+    assert.equal(widgets.client_name, `${name} – iPhone widgets`);
+    assert.deepEqual(widgets.redirect_uris, ["com.creekmasons.goblinwidgets:/oauth/callback"]);
+    assert.equal(widgets.scope, [...readScopes(product), "offline_access"].join(" "));
+    assert.doesNotMatch(widgets.scope, /:write/);
+    assert.deepEqual(widgets.grant_types, ["authorization_code", "refresh_token"]);
+    assert.equal(widgets.token_endpoint_auth_method, "none");
+  });
 }
 
 test("the two older clients keep their addresses and scopes", async () => {
