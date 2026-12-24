@@ -1,20 +1,32 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GoblinIcon } from "@/app/goblin-icon";
 import { connectorSetupStatus } from "@/lib/connector-setup";
 import { hostedClaudeClientId, isPilotProduct, pilotConfig, pilotProducts } from "@/lib/pilot-config";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClaudeSetup({ params }: { params: Promise<{ product: string }> }) {
+type Props = { params: Promise<{ product: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { product } = await params;
+  if (!isPilotProduct(product)) return {};
+  const { name, summary } = pilotProducts[product];
+  return { title: `Connect ${name} to Claude · Creekmasons Account`, description: summary };
+}
+
+export default async function ClaudeSetup({ params }: Props) {
   const { product } = await params;
   if (!isPilotProduct(product)) notFound();
   const config = pilotConfig(product);
   if (!config) notFound();
-  const { name } = pilotProducts[product];
+  const { name, summary } = pilotProducts[product];
   const status = await connectorSetupStatus(product, hostedClaudeClientId);
   return (
     <article className="pilot">
-      <h1>Connect {name} to Claude</h1>
+      <h1><GoblinIcon product={product} />Connect {name} to Claude</h1>
+      <p>{summary}</p>
       {status === "configured" ? (
         <>
           <p><Link href="/account/pilot">Redeem your {name} invite</Link> before you connect.</p>

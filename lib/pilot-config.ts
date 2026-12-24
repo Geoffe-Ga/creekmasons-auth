@@ -1,12 +1,14 @@
+// `summary` is the line each product uses on geoffe-gallinger.com and in its own
+// MCP server. The drawings are public/goblins/<product>.svg and .png.
 export const pilotProducts = {
-  macro: { name: "Macro Goblin", scopes: ["nutrition:read", "nutrition:write"], callbackPort: 18461 },
-  iron: { name: "Iron Goblin", scopes: ["workouts:read", "workouts:write"], callbackPort: 18462 },
-  freedom: { name: "Freedom Goblin", scopes: ["freedom:read", "freedom:write"], callbackPort: 18463 },
-  gumption: { name: "Gumption Goblin", scopes: ["gumption:read", "gumption:write"], callbackPort: 18464 },
-  habit: { name: "Habit Goblin", scopes: ["habit:read", "habit:write"], callbackPort: 18465 },
-  mood: { name: "Mood Goblin", scopes: ["mood:read", "mood:write"], callbackPort: 18466 },
-  shoppin: { name: "Shoppin Goblin", scopes: ["shoppin:read", "shoppin:write"], callbackPort: 18467 },
-  wavelength: { name: "Wavelength Goblin", scopes: ["wavelength:read"], callbackPort: 18468 },
+  macro: { name: "Macro Goblin", summary: "Track calories and macros from a photo of a nutrition label or a description of your meal.", scopes: ["nutrition:read", "nutrition:write"], callbackPort: 18461 },
+  iron: { name: "Iron Goblin", summary: "Log your lifts and read your training history from your assistant.", scopes: ["workouts:read", "workouts:write"], callbackPort: 18462 },
+  freedom: { name: "Freedom Goblin", summary: "A Freedom Log for noting disturbances and working through them at your own pace.", scopes: ["freedom:read", "freedom:write"], callbackPort: 18463 },
+  gumption: { name: "Gumption Goblin", summary: 'Practice clear, respectful requests, and hear "no" with grace.', scopes: ["gumption:read", "gumption:write"], callbackPort: 18464 },
+  habit: { name: "Habit Goblin", summary: "Keeps track of the habits you've set and which ones are due today.", scopes: ["habit:read", "habit:write"], callbackPort: 18465 },
+  mood: { name: "Mood Goblin", summary: "Record emotional check-ins and see them summarized, without interpretation.", scopes: ["mood:read", "mood:write"], callbackPort: 18466 },
+  shoppin: { name: "Shoppin' Goblin", summary: "A private wishlist for thinking a purchase over, with no checkout and no pressure.", scopes: ["shoppin:read", "shoppin:write"], callbackPort: 18467 },
+  wavelength: { name: "Wavelength Goblin", summary: "The Archetypal Wavelength for your AI assistant, with no watch needed.", scopes: ["wavelength:read"], callbackPort: 18468 },
 } as const;
 
 export type PilotProduct = keyof typeof pilotProducts;
