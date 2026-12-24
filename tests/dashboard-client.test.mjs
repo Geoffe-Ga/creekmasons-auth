@@ -41,7 +41,8 @@ for (const [product, { name }] of Object.entries(pilotProducts)) {
     assert.equal(widgets.client_id, pilotConfig(product).widgetsClientId);
     assert.equal(widgets.client_name, `${name} – iPhone widgets`);
     assert.deepEqual(widgets.redirect_uris, ["com.creekmasons.goblinwidgets:/oauth/callback"]);
-    assert.equal(widgets.scope, readScopes(product).join(" "));
+    assert.equal(widgets.scope, [...readScopes(product), "offline_access"].join(" "));
+    assert.doesNotMatch(widgets.scope, /:write/);
     assert.deepEqual(widgets.grant_types, ["authorization_code", "refresh_token"]);
     assert.equal(widgets.token_endpoint_auth_method, "none");
   });

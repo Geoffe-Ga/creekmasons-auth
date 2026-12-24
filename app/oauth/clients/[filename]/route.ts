@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
       redirects: [`http://127.0.0.1:${callbackPort}/oauth/callback`],
     },
     web: { id: config.webClientId, label: "Dashboard", scopes: readScopes(product), redirects: [config.dashboardUrl] },
-    widgets: { id: config.widgetsClientId, label: "iPhone widgets", scopes: readScopes(product), redirects: [widgetsRedirect] },
+    widgets: { id: config.widgetsClientId, label: "iPhone widgets", scopes: [...readScopes(product), "offline_access"], redirects: [widgetsRedirect] },
   }[match?.[2] as "openclaw" | "local" | "web" | "widgets"];
   return Response.json({
     client_id: client.id,
@@ -28,6 +28,7 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
     redirect_uris: client.redirects,
     scope: client.scopes.join(" "),
     // Widgets refresh with nobody there to sign in, so they alone may renew a token.
+    // That is also what offline_access above asks for.
     grant_types: match?.[2] === "widgets" ? ["authorization_code", "refresh_token"] : ["authorization_code"],
     response_types: ["code"],
     token_endpoint_auth_method: "none",
