@@ -30,7 +30,7 @@ for (const [product, { name, summary, scopes }] of Object.entries(pilotProducts)
     process.env[`PILOT_${key}_RESOURCE_URL`] = `https://workshop.example.test/workshop/${product}-goblin/mcp`;
     process.env[`PILOT_${key}_CLIENT_ID`] = `https://auth.example.test/oauth/clients/${product}-openclaw.json`;
     process.env[`CREEKMASONS_${key}_SERVICE_KEY`] = product.padEnd(40, "s");
-    for (const client of ["openclaw", "local", "web"]) {
+    for (const client of ["openclaw", "local", "web", "widgets"]) {
       const response = await GET(new Request("https://auth.example.test"), {
         params: Promise.resolve({ filename: `${product}-${client}.json` }),
       });

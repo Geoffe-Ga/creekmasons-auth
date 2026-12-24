@@ -19,6 +19,7 @@ export function targets(live = false) {
     clients.set(config.clientId, scopes);
     clients.set(config.localClientId, scopes);
     clients.set(config.webClientId, readScopes(product));
+    clients.set(config.widgetsClientId, readScopes(product));
     hostedScopes.push(...scopes);
   }
   clients.set(hostedClaudeClientId, hostedScopes);

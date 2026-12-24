@@ -57,10 +57,10 @@ function configure(live) {
   }
 }
 
-test("every product's three clients and Claude are listed with their scopes", () => {
+test("every product's four clients and Claude are listed with their scopes", () => {
   configure(false);
   const clients = targets();
-  assert.equal(clients.size, 25);
+  assert.equal(clients.size, 33);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/macro-openclaw.json"),
     ["nutrition:read", "nutrition:write"]);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/iron-local.json"),
@@ -68,9 +68,11 @@ test("every product's three clients and Claude are listed with their scopes", ()
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/wavelength-local.json"),
     ["wavelength:read"]);
   for (const [client, scopes] of clients) {
-    if (client.endsWith("-web.json")) assert.ok(scopes.length === 1 && scopes[0].endsWith(":read"), client);
+    if (/-(web|widgets)\.json$/.test(client)) assert.ok(scopes.length === 1 && scopes[0].endsWith(":read"), client);
   }
-  assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/macro-web.json"), ["nutrition:read"]);
+  for (const name of ["macro-web", "macro-widgets"]) {
+    assert.deepEqual(clients.get(`https://auth.example.test/oauth/clients/${name}.json`), ["nutrition:read"]);
+  }
   assert.deepEqual([...clients.get(hostedClaudeClientId)].sort(), [
     "freedom:read", "freedom:write", "gumption:read", "gumption:write", "habit:read", "habit:write",
     "mood:read", "mood:write", "nutrition:read", "nutrition:write", "shoppin:read", "shoppin:write",
@@ -81,7 +83,7 @@ test("every product's three clients and Claude are listed with their scopes", ()
 test("the Production instance is read or changed only when asked for by name", () => {
   configure(true);
   assert.throws(() => targets(), /--production/);
-  assert.equal(targets(true).size, 25);
+  assert.equal(targets(true).size, 33);
   configure(false);
   assert.throws(() => targets(true), /Development/);
 });

@@ -13,6 +13,9 @@ export const pilotProducts = {
 
 export type PilotProduct = keyof typeof pilotProducts;
 
+// The iPhone app that holds the widgets. Its sign-in page returns to the app's own scheme.
+export const widgetsRedirect = "com.creekmasons.goblinwidgets:/oauth/callback";
+
 export const hostedClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 
 /** The scopes a client that may only look is given: every one that reads. */
@@ -70,10 +73,12 @@ export function pilotConfig(product: PilotProduct) {
   const localClientId = new URL(`${product}-local.json`, clientId).href;
   // The dashboard page on the Workshop site signs in from the browser, to read only.
   const webClientId = new URL(`${product}-web.json`, clientId).href;
+  // The Home Screen widgets, to read only.
+  const widgetsClientId = new URL(`${product}-widgets.json`, clientId).href;
   const dashboardUrl = new URL(`/workshop/${product}-goblin/dashboard/`, resource).href;
   return {
     path, recipientKey, issuer, production, resource, serviceKey,
-    clientId, localClientId, webClientId, dashboardUrl,
+    clientId, localClientId, webClientId, widgetsClientId, dashboardUrl,
   };
 }
 

@@ -74,7 +74,7 @@ Four things, and the order matters because Clerk fetches each client document wh
 
 1. **The eight MCP server addresses.** An agent with the Clerk tools can do this (`configure_mcp_server`, one call per address). The first one also switches on the audience claim and client registration by metadata document, and sets the refresh token grace period to 30 seconds.
 2. **The fifteen scopes.** The owner, in the Dashboard. See [the owner's steps](#the-owners-steps-in-the-clerk-dashboard). Spell them exactly: [Iron's scope names](#irons-scope-names) is what a slip costs.
-3. **The twenty-five clients.** Each product has three (`-openclaw.json`, `-local.json` and `-web.json` under `/oauth/clients/`; the last is for the dashboard page and gets only the scope that reads), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
+3. **The thirty-three clients.** Each product has four (`-openclaw.json`, `-local.json`, `-web.json` and `-widgets.json` under `/oauth/clients/`; the last two are for the dashboard page and the iPhone widgets, and get only the scope that reads), and Claude has one (`https://claude.ai/oauth/mcp-oauth-client-metadata`), which gets every product's scopes. `scripts/workshop-clients.mjs` registers them and gives each its scopes. Run it **on the production account service**, so that it uses the key the service already holds and nobody handles that key:
 
    ```sh
    node scripts/workshop-clients.mjs --production          # report only
@@ -86,7 +86,7 @@ Four things, and the order matters because Clerk fetches each client document wh
    There is no shell on the service, so on 2026-12-16 it was run as a one-time pre-deploy command: set the service's pre-deploy command to `node scripts/workshop-clients.mjs --production --apply || true`, redeploy, read the lines it printed in that deployment's log, then set the pre-deploy command back to nothing. The `|| true` matters: the script exits with an error until every client is `ready`, and a failed pre-deploy command stops the deploy. The earlier deployment keeps serving the client documents while it runs, which Clerk needs. Remove the command afterwards whatever happened, or it runs on every deploy. The scopes come first because a client is registered together with its scopes; if Clerk refuses one, the script says so for that client and goes on to the next.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
-Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts four client IDs for each product and nothing else), so the switch is a second lock and not the only one.
+Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts five client IDs for each product and nothing else), so the switch is a second lock and not the only one.
 
 **Check:** `https://auth.geoffe-gallinger.com/connect/openclaw/<product>` says sign-in uses Clerk Production and shows the connection steps, and `/connect/claude/<product>` shows them too. Either page says in words what is missing when a client is not registered, not allowed, or lacks a scope. Both pages are public and show nothing private.
 
