@@ -13,6 +13,16 @@ export const pilotProducts = {
 
 export type PilotProduct = keyof typeof pilotProducts;
 
+/** The account page, opened on one goblin when `goblin` names one. Anything else is left out. */
+export function pilotPath(goblin?: unknown) {
+  return isPilotProduct(goblin) ? `/account/pilot?goblin=${goblin}` : "/account/pilot";
+}
+
+/** The goblin to show: the one asked for, else the first the person has. A newcomer picks one. */
+export function chosenPilot<T extends { product: PilotProduct; grant: unknown }>(asked: unknown, pilots: readonly T[]) {
+  return pilots.find(({ product }) => product === asked) ?? pilots.find(({ grant }) => grant);
+}
+
 // The iPhone app that holds the widgets. Its sign-in page returns to the app's own scheme.
 export const widgetsRedirect = "com.creekmasons.goblinwidgets:/oauth/callback";
 

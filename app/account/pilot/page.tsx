@@ -5,66 +5,94 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GoblinIcon } from "@/app/goblin-icon";
 import { installPrompt } from "@/lib/install-prompt";
-import { hostedClaudeClientId, isInviteOwner, pilotConfig, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
+import { chosenPilot, hostedClaudeClientId, isInviteOwner, pilotConfig, pilotPath, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
 import { loadGrant } from "@/lib/pilot-store";
 import { timeZoneGroups } from "@/lib/time-zones";
 import { OperatorForms, RedeemForm } from "./forms";
 import { InstallPrompt } from "./install";
 
-export const metadata: Metadata = { title: "Your Goblin pilots · Creekmasons Account" };
+export const metadata: Metadata = { title: "Your goblins · Creekmasons Account" };
 
-async function Pilot() {
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+type Config = NonNullable<ReturnType<typeof pilotConfig>>;
+
+/** Where a goblin the person already has can be used. */
+async function Connect({ product, config, timeZone }: { product: PilotProduct; config: Config; timeZone: string }) {
+  const { name } = pilotProducts[product];
+  const [claude, openClaw, local] = await Promise.all([
+    connectorSetupStatus(product, hostedClaudeClientId),
+    connectorSetupStatus(product, config.clientId),
+    connectorSetupStatus(product, config.localClientId),
+  ]);
+  return (
+    <>
+      <p>You’re in. Where do you want to use it?</p>
+      <div className="actions">
+        <Link className="button" href={`/connect/claude/${product}`}>Claude</Link>
+        <Link className="button" href={`/connect/openclaw/${product}`}>OpenClaw</Link>
+      </div>
+      <h3>Another agent</h3>
+      <InstallPrompt name={name} prompt={installPrompt(product, config, timeZone, claude === "configured", openClaw, local)} />
+      <p className="account-zone">Time zone · {timeZone}</p>
+    </>
+  );
+}
+
+async function Pilot({ searchParams }: { searchParams: SearchParams }) {
+  const { goblin } = await searchParams;
   const session = await auth();
-  if (!session.userId) return session.redirectToSignIn({ returnBackUrl: "/account/pilot" });
+  if (!session.userId) return session.redirectToSignIn({ returnBackUrl: pilotPath(goblin) });
   const { userId, sessionClaims } = session;
   const enabled = (Object.keys(pilotProducts) as PilotProduct[]).flatMap((product) => {
     const config = pilotConfig(product);
-    return config && sessionClaims.iss === config.issuer ? [{ product, config }] : [];
+    if (!config || sessionClaims.iss !== config.issuer) return [];
+    return [{ product, config, grant: loadGrant(config.path, product, config.issuer, userId) }];
   });
   if (!enabled.length) return <p>Pilot access is unavailable in this environment.</p>;
-  const zones = timeZoneGroups();
+  const chosen = chosenPilot(goblin, enabled);
 
   return (
     <div className="pilot">
-      <h1>Your Goblin pilots</h1>
-      {enabled.map(async ({ product, config }) => {
-        const grant = loadGrant(config.path, product, config.issuer, userId);
-        const { name, summary } = pilotProducts[product];
-        const [claude, openClaw, local] = grant ? await Promise.all([
-          connectorSetupStatus(product, hostedClaudeClientId),
-          connectorSetupStatus(product, config.clientId),
-          connectorSetupStatus(product, config.localClientId),
-        ]) : ["unknown", "unknown", "unknown"] as const;
-        return (
-          <section key={product} className="sheet">
-            <h2><GoblinIcon product={product} />{name}</h2>
-            <p>{summary}</p>
-            {grant ? (
-              <>
-                <p className="account-zone">Time zone · {grant.time_zone}</p>
-                <InstallPrompt name={name} prompt={installPrompt(product, config, grant.time_zone, claude === "configured", openClaw, local)} />
-                <p><Link href={`/connect/openclaw/${product}`}>Check OpenClaw setup</Link></p>
-                <Link href={`/connect/claude/${product}`}>Set up in hosted Claude</Link>
-              </>
-            ) : (
-              <>
-                <p>Enter the invite code sent to your verified email and choose your time zone.</p>
-                <RedeemForm product={product} zones={zones} />
-              </>
-            )}
-          </section>
-        );
-      })}
-      {isInviteOwner(userId, sessionClaims.iss) && (
-        <details className="sheet invite-admin">
-          <summary>Manage pilot invites</summary>
-          {enabled.map(({ product }) => <OperatorForms key={product} product={product} />)}
-        </details>
+      <h1>Your goblins</h1>
+      <nav aria-label="Goblins">
+        <ul className="goblins">
+          {enabled.map(({ product, grant }) => (
+            <li key={product}>
+              <Link href={pilotPath(product)} scroll={false} aria-current={product === chosen?.product ? "true" : undefined}>
+                <GoblinIcon product={product} />
+                <span>{pilotProducts[product].name.replace(" Goblin", "")}</span>
+                <small>{grant ? "Yours" : "Needs a code"}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {chosen ? (
+        <section className="sheet" aria-labelledby="chosen-goblin" key={chosen.product}>
+          <h2 id="chosen-goblin">{pilotProducts[chosen.product].name}</h2>
+          {chosen.grant ? (
+            <Connect product={chosen.product} config={chosen.config} timeZone={chosen.grant.time_zone} />
+          ) : (
+            <>
+              <p>{pilotProducts[chosen.product].summary}</p>
+              <RedeemForm product={chosen.product} zones={timeZoneGroups()} />
+              <p>No code yet? <a href={`https://geoffe-gallinger.com/workshop/${chosen.product}-goblin/#pilot`}>Ask for an invite</a></p>
+            </>
+          )}
+          {isInviteOwner(userId, sessionClaims.iss) && (
+            <details className="more">
+              <summary>Manage invites</summary>
+              <OperatorForms product={chosen.product} />
+            </details>
+          )}
+        </section>
+      ) : (
+        <p>Pick the goblin on your invite.</p>
       )}
     </div>
   );
 }
 
-export default function PilotPage() {
-  return <Suspense fallback={<p>Checking your session…</p>}><Pilot /></Suspense>;
+export default function PilotPage({ searchParams }: { searchParams: SearchParams }) {
+  return <Suspense fallback={<p>Checking your session…</p>}><Pilot searchParams={searchParams} /></Suspense>;
 }

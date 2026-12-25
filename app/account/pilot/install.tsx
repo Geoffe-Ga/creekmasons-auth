@@ -21,9 +21,9 @@ export function InstallPrompt({ name, prompt }: { name: string; prompt: string }
 
   return (
     <div>
-      <p>Paste the prompt into the agent you want to connect. It checks which setup that host supports.</p>
+      <p>Paste this prompt into it. It works out the right setup.</p>
       <div className="actions">
-        <button type="button" className="button" onClick={copy}>Copy install prompt</button>
+        <button type="button" className="button quiet" onClick={copy}>Copy prompt</button>
         <button type="button" className="text-button" onClick={() => {
           setFeedback("");
           dialog.current?.showModal();

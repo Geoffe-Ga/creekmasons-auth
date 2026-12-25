@@ -18,7 +18,7 @@ async function AccountContent() {
         <p>You’re signed in to Creekmasons. Use the account menu to manage your profile or sign out.</p>
         <WorkshopMembership />
         <UserButton showName />
-        {(Object.keys(pilotProducts) as PilotProduct[]).some(product => pilotConfig(product)) && <p><Link href="/account/pilot">Your Goblin pilots</Link></p>}
+        {(Object.keys(pilotProducts) as PilotProduct[]).some(product => pilotConfig(product)) && <p><Link href="/account/pilot">Your goblins</Link></p>}
       </div>
     </div>
   );

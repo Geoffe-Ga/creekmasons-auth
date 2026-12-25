@@ -29,7 +29,7 @@ export function RedeemForm({ product, zones }: { product: PilotProduct; zones: T
   return (
     <form action={action}>
         <input type="hidden" name="product" value={product} />
-      <label>Invite code<input name="code" required maxLength={43} autoComplete="off" /></label>
+      <label>Invite code<input name="code" required maxLength={43} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
       <label>Time zone
         <select ref={select} name="timeZone" required value={timeZone} onChange={(event) => setChosen(event.target.value)}>
           <option value="">Choose your time zone</option>
@@ -40,7 +40,7 @@ export function RedeemForm({ product, zones }: { product: PilotProduct; zones: T
           ))}
         </select>
       </label>
-      <button className="button" disabled={pending}>Redeem invite</button>
+      <button className="button" disabled={pending}>Redeem</button>
       <p role="status">{state.message}</p>
     </form>
   );
@@ -50,8 +50,8 @@ export function OperatorForms({ product }: { product: PilotProduct }) {
   const [issued, issueAction, issuing] = useActionState(issue, initial);
   const [revoked, revokeAction, revoking] = useActionState(revoke, initial);
   return (
-    <section>
-      <h3>Manage {pilotProducts[product].name} invites</h3>
+    <div>
+      <p>These forms are for {pilotProducts[product].name} only.</p>
       <form action={issueAction}>
         <input type="hidden" name="product" value={product} />
         <label>Tester’s verified email<input name="email" type="email" required maxLength={320} /></label>
@@ -68,6 +68,6 @@ export function OperatorForms({ product }: { product: PilotProduct }) {
         <button className="button" disabled={revoking}>Revoke invite and access</button>
         <p role="status">{revoked.message}</p>
       </form>
-    </section>
+    </div>
   );
 }
