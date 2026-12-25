@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { hostedClaudeClientId, pilotProducts, type PilotProduct } from "./pilot-config.ts";
+import { hostedClaudeClientId, pilotConfig, pilotProducts, type PilotProduct } from "./pilot-config.ts";
 import { confirmedTimeZone } from "./time-zones.ts";
 
 const schema = `
@@ -196,4 +196,16 @@ export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token:
 
 export function loadGrant(path: string, product: PilotProduct, issuer: string, subject: string) {
   return withPilotStore(path, (db) => findGrant(db, product, issuer, subject));
+}
+
+/**
+ * The goblins this environment offers, each with the person's grant if they have one.
+ * None for a session that another sign-in service issued.
+ */
+export function loadPilots(issuer: string | undefined, subject: string) {
+  return (Object.keys(pilotProducts) as PilotProduct[]).flatMap((product) => {
+    const config = pilotConfig(product);
+    if (!config || issuer !== config.issuer) return [];
+    return [{ product, config, grant: loadGrant(config.path, product, config.issuer, subject) }];
+  });
 }

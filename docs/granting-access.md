@@ -70,7 +70,7 @@ Each change asks for your approval before it runs. Two things the agent must kno
 
 1. Sign up at `https://auth.geoffe-gallinger.com/sign-up` on the Production instance. The Development account does not carry over: the two instances share no users.
 2. Grant it `["*"]` by one of the ways above.
-3. Wait a minute, then open `/account`. It should say the owner has given you access to each app.
+3. Wait a minute, then open `/account`. It should show an icon for each app and say they are a gift from the Workshop's owner.
 
 This is an ordinary account with every app open. It cannot see other people's data, and it is not how you manage users: that is the Clerk Dashboard, under your Dashboard sign-in.
 
@@ -92,7 +92,7 @@ Edit the same field. Remove the app from the list, or set `"grants": []`.
 
 ## Check it
 
-- **The account page.** Signed in as that person, `/account` says "The Workshop's owner has given you access to …" and that there is nothing to pay.
+- **The account page.** Signed in as that person, `/account` shows the app's icon, which opens it, and says it is "a gift from the Workshop's owner" with nothing to pay.
 - **The token.** In the person's browser, the session token's payload has `"workshop": {"grants": [...]}`. Clerk's documentation says a claim whose value is missing comes out as `null`. Apps treat that, and anything else that is not a list of names, as no grant.
 - **The app.** It lets them in.
 

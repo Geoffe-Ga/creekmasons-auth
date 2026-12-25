@@ -13,6 +13,11 @@ export const pilotProducts = {
 
 export type PilotProduct = keyof typeof pilotProducts;
 
+/** A goblin's name under its icon, where the drawing already says it is a goblin. */
+export function goblinShortName(product: PilotProduct) {
+  return pilotProducts[product].name.replace(" Goblin", "");
+}
+
 /** The account page, opened on one goblin when `goblin` names one. Anything else is left out. */
 export function pilotPath(goblin?: unknown) {
   return isPilotProduct(goblin) ? `/account/pilot?goblin=${goblin}` : "/account/pilot";

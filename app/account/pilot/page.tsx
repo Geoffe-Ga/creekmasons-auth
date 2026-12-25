@@ -5,8 +5,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GoblinIcon } from "@/app/goblin-icon";
 import { installPrompt } from "@/lib/install-prompt";
-import { chosenPilot, hostedClaudeClientId, isInviteOwner, pilotConfig, pilotPath, pilotProducts, type PilotProduct } from "@/lib/pilot-config";
-import { loadGrant } from "@/lib/pilot-store";
+import { chosenPilot, goblinShortName, hostedClaudeClientId, isInviteOwner, pilotPath, pilotProducts, type pilotConfig, type PilotProduct } from "@/lib/pilot-config";
+import { loadPilots } from "@/lib/pilot-store";
 import { timeZoneGroups } from "@/lib/time-zones";
 import { OperatorForms, RedeemForm } from "./forms";
 import { InstallPrompt } from "./install";
@@ -43,11 +43,7 @@ async function Pilot({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth();
   if (!session.userId) return session.redirectToSignIn({ returnBackUrl: pilotPath(goblin) });
   const { userId, sessionClaims } = session;
-  const enabled = (Object.keys(pilotProducts) as PilotProduct[]).flatMap((product) => {
-    const config = pilotConfig(product);
-    if (!config || sessionClaims.iss !== config.issuer) return [];
-    return [{ product, config, grant: loadGrant(config.path, product, config.issuer, userId) }];
-  });
+  const enabled = loadPilots(sessionClaims.iss, userId);
   if (!enabled.length) return <p>Pilot access is unavailable in this environment.</p>;
   const chosen = chosenPilot(goblin, enabled);
 
@@ -60,7 +56,7 @@ async function Pilot({ searchParams }: { searchParams: SearchParams }) {
             <li key={product}>
               <Link href={pilotPath(product)} scroll={false} aria-current={product === chosen?.product ? "true" : undefined}>
                 <GoblinIcon product={product} />
-                <span>{pilotProducts[product].name.replace(" Goblin", "")}</span>
+                <span>{goblinShortName(product)}</span>
                 <small>{grant ? "Yours" : "Add code"}</small>
               </Link>
             </li>
