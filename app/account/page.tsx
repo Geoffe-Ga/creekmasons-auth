@@ -9,8 +9,10 @@ import { loadPilots } from "@/lib/pilot-store";
 import { workshopAccess } from "@/lib/workshop-access";
 import { WorkshopMembership } from "./membership";
 
-/** Puts Clerk's round picture before the email, so that the row starts at the page's edge. */
-const pictureFirst = { elements: { userButtonBox: { flexDirection: "row-reverse" } } } as const;
+/** Clerk's account menu, with its round picture before the email so that the row starts at the page's edge. */
+const pictureFirst = {
+  elements: { userButtonBox: { flexDirection: "row-reverse" }, userButtonOuterIdentifier: { fontSize: "1rem" } },
+} as const;
 
 async function AccountContent() {
   const { userId, sessionClaims, redirectToSignIn } = await auth();

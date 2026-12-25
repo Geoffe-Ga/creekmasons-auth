@@ -113,7 +113,8 @@ p { max-width: 65ch; }
 .account-who { min-height: 2rem; }
 .account-note { font: .875rem/1.6 var(--mono); color: var(--muted); }
 .apps {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.75rem .5rem;
+  --icon: 5.5rem;
+  display: grid; grid-template-columns: repeat(5, var(--icon)); gap: 1.75rem 2.75rem;
   margin: 2.5rem 0; padding: 0; list-style: none;
 }
 .apps a {
@@ -122,17 +123,16 @@ p { max-width: 65ch; }
 }
 .apps a:hover, .apps a:focus-visible { background-image: none; }
 .app-icon {
-  display: grid; place-items: center; width: 5.5rem; height: 5.5rem;
+  display: grid; place-items: center; width: var(--icon); height: var(--icon);
   border: 1px solid var(--line); border-radius: 22%;
 }
 .apps a:hover .app-icon { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .app-icon.add { border: 2px dashed var(--muted); background: var(--surface); color: var(--muted); font: 400 2.25rem/1 var(--mono); }
 @media (max-width: 34rem) {
-  .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem .25rem; margin-block: 2rem; }
+  .apps { --icon: 4.25rem; grid-template-columns: repeat(4, var(--icon)); gap: 1.5rem 0; justify-content: space-between; margin-block: 2rem; }
   .apps a { font-size: .8125rem; letter-spacing: -.04em; }
-  .app-icon { width: 4.25rem; height: 4.25rem; }
 }
-@media (max-width: 21rem) { .apps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 21rem) { .apps { grid-template-columns: repeat(3, var(--icon)); } }
 
 /* The goblin picker: one tap shows that goblin's panel under it. */
 .goblins {
