@@ -61,7 +61,7 @@ async function Pilot({ searchParams }: { searchParams: SearchParams }) {
               <Link href={pilotPath(product)} scroll={false} aria-current={product === chosen?.product ? "true" : undefined}>
                 <GoblinIcon product={product} />
                 <span>{pilotProducts[product].name.replace(" Goblin", "")}</span>
-                <small>{grant ? "Yours" : "Needs a code"}</small>
+                <small>{grant ? "Yours" : "Add code"}</small>
               </Link>
             </li>
           ))}
