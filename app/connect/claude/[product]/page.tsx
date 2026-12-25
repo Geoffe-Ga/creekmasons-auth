@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CopyText } from "@/app/copy-text";
 import { GoblinIcon } from "@/app/goblin-icon";
 import { connectorSetupStatus } from "@/lib/connector-setup";
-import { hostedClaudeClientId, isPilotProduct, pilotConfig, pilotProducts } from "@/lib/pilot-config";
+import { hostedClaudeClientId, isPilotProduct, pilotConfig, pilotPath, pilotProducts } from "@/lib/pilot-config";
 
 export const dynamic = "force-dynamic";
 
@@ -21,30 +22,41 @@ export default async function ClaudeSetup({ params }: Props) {
   if (!isPilotProduct(product)) notFound();
   const config = pilotConfig(product);
   if (!config) notFound();
-  const { name, summary } = pilotProducts[product];
+  const { name } = pilotProducts[product];
   const status = await connectorSetupStatus(product, hostedClaudeClientId);
   return (
-    <article className="pilot">
-      <h1><GoblinIcon product={product} />Connect {name} to Claude</h1>
-      <p>{summary}</p>
+    <article className="pilot connect">
+      <h1><GoblinIcon product={product} />{name} in Claude</h1>
       {status === "configured" ? (
         <>
-          <p><Link href="/account/pilot">Redeem your {name} invite</Link> before you connect.</p>
-          <ol>
-            <li>Open Claude’s connectors from Customize or Settings. Choose Add custom connector.
-              On a managed workspace, an authorized owner may need to add it first.</li>
-            <li>Enter <code>{product}-goblin</code> for the name and <code>{config.resource}</code> for the remote server URL.</li>
-            <li>Continue to sign-in, select <strong>Use Claude’s published identity</strong>,
-              and approve access with the Creekmasons account that redeemed your invite.</li>
-            <li>Enable {name} in your chat and ask Claude to list its available tools.</li>
+          <p>You need a redeemed invite first. <Link href={pilotPath(product)}>Redeem yours</Link></p>
+          <ol className="steps">
+            <li>
+              <h2>Add a connector</h2>
+              <p>In Claude, open Customize or Settings, then Connectors, and choose <strong>Add custom connector</strong>.</p>
+            </li>
+            <li>
+              <h2>Paste these in</h2>
+              <CopyText label="Name" value={`${product}-goblin`} />
+              <CopyText label="Remote server URL" value={config.resource} />
+            </li>
+            <li>
+              <h2>Sign in</h2>
+              <p>Select <strong>Use Claude’s published identity</strong>, then approve with the account that redeemed your invite.</p>
+            </li>
+            <li>
+              <h2>Try it</h2>
+              <p>Turn on {name} in a chat and ask Claude to list its tools.</p>
+            </li>
           </ol>
+          <p className="aside">On a managed workspace, an owner may need to add the connector first.</p>
         </>
       ) : (
         <p className="notice">{status !== "unknown"
-          ? `Hosted Claude setup is pending for ${name}. The pilot administrator needs to configure Claude’s access in Clerk. Check here again after setup.`
-          : "We couldn’t check Claude’s registration with Clerk. Try this page again in a minute."}</p>
+          ? `Claude setup isn’t ready for ${name} yet. The pilot administrator needs to finish it in Clerk, so check back later.`
+          : "We couldn’t check whether Claude is ready. Try this page again in a minute."}</p>
       )}
-      <p><Link href="/account/pilot">Back to your Goblin pilots</Link></p>
+      <p><Link href={pilotPath(product)}>Back to your goblins</Link></p>
     </article>
   );
 }

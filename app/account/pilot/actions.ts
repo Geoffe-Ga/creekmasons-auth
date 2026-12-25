@@ -7,6 +7,8 @@ import { issueInvite, redeemInvite, revokeInvite, withPilotStore } from "@/lib/p
 
 export type Result = { message: string; invite?: { id: string; code: string } };
 const unavailable = { message: "The request could not be completed." };
+// One answer for every reason, so it never says whether a code exists or who it is for.
+const notRedeemed = { message: "That didn’t work. Check the goblin, the code, and that you signed in with the invited email address." };
 
 async function signedInPilot(product: PilotProduct) {
   const config = pilotConfig(product);
@@ -17,24 +19,24 @@ async function signedInPilot(product: PilotProduct) {
 
 export async function redeem(_previous: Result, form: FormData): Promise<Result> {
   const product = form.get("product");
-  if (!isPilotProduct(product)) return unavailable;
+  if (!isPilotProduct(product)) return notRedeemed;
   const session = await signedInPilot(product);
   const code = form.get("code");
   const timeZone = form.get("timeZone");
   if (!session || typeof code !== "string" || !/^[\w-]{43}$/.test(code.trim())
-    || typeof timeZone !== "string" || timeZone.length > 128) return unavailable;
+    || typeof timeZone !== "string" || timeZone.length > 128) return notRedeemed;
   const { config, userId } = session;
   try {
     const clerk = await clerkClient();
     const user = await clerk.users.getUser(userId);
     const email = user.primaryEmailAddress;
-    if (email?.verification?.status !== "verified") return unavailable;
+    if (email?.verification?.status !== "verified") return notRedeemed;
     const redeemed = withPilotStore(config.path, (db) => redeemInvite(db, product, {
       issuer: config.issuer, subject: userId, verifiedEmail: email.emailAddress,
     }, code.trim(), timeZone.trim(), config.recipientKey, Math.floor(Date.now() / 1000)));
-    if (!redeemed) return unavailable;
+    if (!redeemed) return notRedeemed;
   } catch {
-    return unavailable;
+    return notRedeemed;
   }
   revalidatePath("/account/pilot");
   return { message: "Pilot access granted. Connect your assistant below." };

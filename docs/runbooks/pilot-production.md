@@ -97,7 +97,7 @@ Four things, and the order matters because Clerk fetches each client document wh
 
 Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts five client IDs for each product, counting Claude's and nothing else), so the switch is a second lock and not the only one.
 
-**Check:** `https://auth.geoffe-gallinger.com/connect/openclaw/<product>` says sign-in uses Clerk Production and shows the connection steps, and `/connect/claude/<product>` shows them too. Either page says in words what is missing when a client is not registered, not allowed, or lacks a scope. Both pages are public and show nothing private.
+**Check:** `https://auth.geoffe-gallinger.com/connect/openclaw/<product>` says under "Addresses to expect" that sign-in uses Clerk Production, and shows the connection steps, and `/connect/claude/<product>` shows them too. Either page says in words what is missing when a client is not registered, not allowed, or lacks a scope. Both pages are public and show nothing private.
 
 ### 4. The six newer goblins can call an address outside their own Railway project
 
