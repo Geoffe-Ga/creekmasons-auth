@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { clerkAppearance } from "@/lib/clerk-appearance";
 import { hasClerkConfiguration } from "@/lib/clerk-config";
 import { clerkAllowedRedirectOrigins } from "@/lib/return-guard";
 import "@fontsource/courier-prime/latin-400.css";
@@ -36,29 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {hasClerkConfiguration() ? (
           <ClerkProvider
-            appearance={{
-              variables: {
-                colorPrimary: "var(--accent)",
-                colorPrimaryForeground: "var(--surface)",
-                colorBackground: "var(--surface)",
-                colorForeground: "var(--fg)",
-                colorNeutral: "var(--fg)",
-                colorMuted: "var(--sunken)",
-                colorMutedForeground: "var(--muted)",
-                colorInput: "var(--surface)",
-                colorInputForeground: "var(--fg)",
-                colorBorder: "var(--line)",
-                colorRing: "var(--accent)",
-                borderRadius: "6px",
-                fontFamily: "var(--body)",
-                fontFamilyButtons: "var(--mono)",
-                fontFamilyMono: "var(--mono)",
-              },
-              elements: {
-                headerTitle: { fontFamily: "var(--display)" },
-                cardBox: { border: "1px solid var(--line)", boxShadow: "none", maxWidth: "100%" },
-              },
-            }}
+            appearance={clerkAppearance}
             signInUrl="/sign-in"
             signUpUrl="/sign-up"
             signInFallbackRedirectUrl="/account"

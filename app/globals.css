@@ -8,6 +8,8 @@
   --line: #ddd3c2;
   --accent: #22476e;
   --tint: #dbe5f0;
+  /* --accent under a name that Clerk's own components don't set: see lib/clerk-appearance.ts. */
+  --account-accent: var(--accent);
 
   --display: 'Courier Prime', ui-monospace, monospace;
   --body: 'Literata Variable', Georgia, serif;
