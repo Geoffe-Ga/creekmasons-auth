@@ -47,7 +47,7 @@ After loading the keys, visit `/sign-in` using an existing approved development 
 Paid Workshop apps, starting with Warmly, use one membership sold through [Clerk Billing](https://clerk.com/docs/nextjs/guides/billing/for-b2c). Stripe processes the payments. The reasons and trade-offs are in [ADR 0001](docs/adr/0001-workshop-membership-with-clerk-billing.md).
 
 - `/pricing` shows Clerk's pricing table for user plans once `WORKSHOP_MEMBERSHIP_OPEN=true`. People who are signed out are sent to sign in when they pick a plan, then return to the same page. Until then it says membership is not on sale and that the apps are open by invitation.
-- `/account` shows which apps the person pays for and which the Workshop's owner has given them. Its Billing page, `/account/profile/billing` in Clerk's `<UserProfile />`, is where people change payment methods, view statements, switch plans or cancel.
+- `/account` shows an icon for each app the person has, which opens it: the Workshop apps they pay for or were given, then their goblins (`lib/account-apps.ts`). Its Billing page, `/account/profile/billing` in Clerk's `<UserProfile />`, is where people change payment methods, view statements, switch plans or cancel.
 - Apps check **features**, never plan names or prices. The feature keys are listed in `lib/workshop-features.ts`, with `warmly` first. A subscription that includes a feature puts `u:<key>` in the session token's `fea` claim.
 - The owner can give a person an app without payment ([ADR 0002](docs/adr/0002-access-the-owner-grants.md)). The grant is in the person's Clerk public metadata and reaches apps as the session token's `workshop` claim. [Granting access](docs/granting-access.md) has the steps.
 

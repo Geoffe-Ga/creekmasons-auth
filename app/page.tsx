@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <div className="welcome">
       <div>
-        <h1>Your Creekmasons account</h1>
+        <h1>Creekmasons account</h1>
         <p>One sign-in for Creekmasons products. Product access is managed separately.</p>
         {hasClerkConfiguration() ? (
           <Suspense>
@@ -19,7 +19,7 @@ export default function Home() {
             </Show>
             <Show when="signed-in">
               <nav aria-label="Account" className="actions">
-                <Link className="button" href="/account">Your account</Link>
+                <Link className="button" href="/account">Account</Link>
                 <UserButton />
               </nav>
             </Show>

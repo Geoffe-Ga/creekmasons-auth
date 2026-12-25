@@ -7,11 +7,14 @@
  * Apps check features, never plan names, so plans and prices can change in the
  * Dashboard without code changes here or in any Workshop app.
  *
+ * `icon` is the app's own icon, the same drawing as on the Workshop page. `url` is where
+ * the app runs. The account page shows them to people who have the app.
+ *
  * Pure data and functions only, so `node --test` can load this file.
  */
 
 export const WORKSHOP_FEATURES = [
-  { key: "warmly", name: "Warmly" },
+  { key: "warmly", name: "Warmly", icon: "/apps/warmly.svg", url: "https://warmly.geoffe-gallinger.com" },
 ] as const;
 
 export type WorkshopFeature = (typeof WORKSHOP_FEATURES)[number]["key"];
@@ -21,10 +24,14 @@ export function isWorkshopFeature(value: string): value is WorkshopFeature {
   return WORKSHOP_FEATURES.some((feature) => feature.key === value);
 }
 
+/** The Workshop app behind a feature key. */
+export function workshopFeature(key: WorkshopFeature) {
+  return WORKSHOP_FEATURES.find((candidate) => candidate.key === key)!;
+}
+
 /** The display name for a Workshop feature key. */
 export function workshopFeatureName(key: WorkshopFeature): string {
-  const feature = WORKSHOP_FEATURES.find((candidate) => candidate.key === key);
-  return feature ? feature.name : key;
+  return workshopFeature(key).name;
 }
 
 /**

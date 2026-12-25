@@ -19,13 +19,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const content = (
     <div className="shell">
       <header className="site-header">
-        <p className="path-bar">
+        {/* The account belongs to the Workshop, though it is served from a subdomain of its own. */}
+        <nav className="path-bar" aria-label="Breadcrumb">
           <a href="https://geoffe-gallinger.com/">geoffe-gallinger</a>
-          <span aria-hidden="true"> / </span><Link href="/">account</Link>
-        </p>
-        <nav aria-label="Account navigation">
-          <a href="https://geoffe-gallinger.com/workshop/">Workshop</a>
-          <Link href="/account">Your account</Link>
+          <span aria-hidden="true"> / </span><a href="https://geoffe-gallinger.com/workshop/">workshop</a>
+          <span aria-hidden="true"> / </span><Link href="/account">account</Link>
         </nav>
       </header>
       <main>{children}</main>
