@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { hostedClaudeClientId, pilotConfig, pilotProducts, type PilotProduct } from "./pilot-config.ts";
+import { allScopes, hostedClaudeClientId, pilotConfig, pilotProducts, type PilotProduct } from "./pilot-config.ts";
 import { confirmedTimeZone } from "./time-zones.ts";
 
 const schema = `
@@ -157,7 +157,7 @@ export function revokeInvite(db: DatabaseSync, product: PilotProduct, id: string
 }
 
 export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token: VerifiedPilotToken, now: number) {
-  const productScopes: readonly string[] = pilotProducts[product].scopes;
+  const productScopes = allScopes(product);
   const consentMask = productScopes.reduce(
     (mask, scope, index) => token.scopes.includes(scope) ? mask | (1 << index) : mask, 0,
   );

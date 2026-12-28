@@ -9,9 +9,17 @@ export const pilotProducts = {
   mood: { name: "Mood Goblin", summary: "Record emotional check-ins and see them summarized, without interpretation.", scopes: ["mood:read", "mood:write"], callbackPort: 18466 },
   shoppin: { name: "Shoppin' Goblin", summary: "A private wishlist for thinking a purchase over, with no checkout and no pressure.", scopes: ["shoppin:read", "shoppin:write"], callbackPort: 18467 },
   wavelength: { name: "Wavelength Goblin", summary: "The Archetypal Wavelength for your AI assistant, with no watch needed.", scopes: ["wavelength:read"], callbackPort: 18468 },
+  // App Goblin's signed-in board. Its public server has no sign-in, so it isn't here.
+  drain: { name: "App Goblin", summary: "See how fast your repos' open issues are going down, and which ones wait on you.", scopes: ["drain:read", "drain:write"], callbackPort: 18469 },
 } as const;
 
 export type PilotProduct = keyof typeof pilotProducts;
+
+// The drain board's page may also choose which repos are on the board. No assistant is
+// ever given that scope, so only the person can put a repo there.
+const pages: Partial<Record<PilotProduct, { goblin: string; scopes: readonly string[] }>> = {
+  drain: { goblin: "app", scopes: ["drain:repos"] },
+};
 
 /** A goblin's name under its icon, where the drawing already says it is a goblin. */
 export function goblinShortName(product: PilotProduct) {
@@ -36,6 +44,16 @@ export const hostedClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-me
 /** The scopes a client that may only look is given: every one that reads. */
 export function readScopes(product: PilotProduct): string[] {
   return pilotProducts[product].scopes.filter((scope) => scope.endsWith(":read"));
+}
+
+/** The scopes the dashboard page is given: the ones that read, and any that only it has. */
+export function pageScopes(product: PilotProduct): string[] {
+  return [...readScopes(product), ...(pages[product]?.scopes ?? [])];
+}
+
+/** Every scope of a product, always in the same order: stored consent counts by position. */
+export function allScopes(product: PilotProduct): string[] {
+  return [...pilotProducts[product].scopes, ...(pages[product]?.scopes ?? [])];
 }
 
 export function isPilotProduct(value: unknown): value is PilotProduct {
@@ -86,11 +104,11 @@ export function pilotConfig(product: PilotProduct) {
   const issuerHost = new URL(issuer).host;
   if (frontend !== `${issuerHost}$` || (production && issuerHost.endsWith(".accounts.dev"))) return;
   const localClientId = new URL(`${product}-local.json`, clientId).href;
-  // The dashboard page on the Workshop site signs in from the browser, to read only.
+  // The dashboard page on the Workshop site signs in from the browser, with pageScopes.
   const webClientId = new URL(`${product}-web.json`, clientId).href;
   // The Home Screen widgets, to read only.
   const widgetsClientId = new URL(`${product}-widgets.json`, clientId).href;
-  const dashboardUrl = new URL(`/workshop/${product}-goblin/dashboard/`, resource).href;
+  const dashboardUrl = new URL(`/workshop/${pages[product]?.goblin ?? product}-goblin/dashboard/`, resource).href;
   return {
     path, recipientKey, issuer, production, resource, serviceKey,
     clientId, localClientId, webClientId, widgetsClientId, dashboardUrl,

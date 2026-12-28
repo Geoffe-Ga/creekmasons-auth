@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./support/bundler-imports.mjs", import.meta.url);
-const { pilotProducts } = await import("../lib/pilot-config.ts");
+const { allScopes, pilotProducts } = await import("../lib/pilot-config.ts");
 const { GET } = await import("../app/oauth/clients/[filename]/route.ts");
 const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 
@@ -18,7 +18,7 @@ Object.assign(process.env, {
 });
 delete process.env.PILOT_CLERK_ENVIRONMENT;
 
-for (const [product, { name, summary, scopes }] of Object.entries(pilotProducts)) {
+for (const [product, { name, summary }] of Object.entries(pilotProducts)) {
   test(`${name} has a drawing, a summary and a picture for Clerk's consent screen`, async () => {
     assert.match(summary, /\.$/);
     assert.ok(file(`public/goblins/${product}.svg`).toString().startsWith("<svg "));
@@ -40,7 +40,7 @@ for (const [product, { name, summary, scopes }] of Object.entries(pilotProducts)
 
   test(`${name}'s permissions each have a description that names it`, () => {
     const text = file("docs/oauth-scope-text.md").toString();
-    for (const scope of scopes) {
+    for (const scope of allScopes(product)) {
       const description = text.split(`### \`${scope}\`\n\n\`\`\`text\n`)[1]?.split("\n```")[0];
       assert.ok(description?.includes(name), scope);
     }

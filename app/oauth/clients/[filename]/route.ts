@@ -1,4 +1,4 @@
-import { isPilotProduct, pilotConfig, pilotProducts, readScopes, widgetsRedirect } from "@/lib/pilot-config";
+import { isPilotProduct, pageScopes, pilotConfig, pilotProducts, readScopes, widgetsRedirect } from "@/lib/pilot-config";
 
 export async function GET(_request: Request, context: { params: Promise<{ filename: string }> }) {
   const { filename } = await context.params;
@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: { params: Promise<{ filena
       id: config.localClientId, label: "Local MCP connector", scopes,
       redirects: [`http://127.0.0.1:${callbackPort}/oauth/callback`],
     },
-    web: { id: config.webClientId, label: "Dashboard", scopes: readScopes(product), redirects: [config.dashboardUrl] },
+    web: { id: config.webClientId, label: "Dashboard", scopes: pageScopes(product), redirects: [config.dashboardUrl] },
     widgets: { id: config.widgetsClientId, label: "iPhone widgets", scopes: [...readScopes(product), "offline_access"], redirects: [widgetsRedirect] },
   }[match?.[2] as "openclaw" | "local" | "web" | "widgets"];
   return Response.json({
