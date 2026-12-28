@@ -47,7 +47,8 @@ test("each goblin's icon opens its dashboard, and Habit, which has none yet, ope
   const apps = accountApps([], products.map((product) => ({ product, config: pilotConfig(product), grant: {} })));
   assert.deepEqual(apps.map(({ key }) => key), products);
   for (const product of goblinsWithDashboards) {
-    assert.equal(apps.find(({ key }) => key === product).href, `https://site.example.test/workshop/${product}-goblin/dashboard/`);
+    const goblin = product === "drain" ? "app" : product;
+    assert.equal(apps.find(({ key }) => key === product).href, `https://site.example.test/workshop/${goblin}-goblin/dashboard/`);
   }
   assert.equal(apps.find(({ key }) => key === "habit").href, "/account/pilot?goblin=habit");
 });

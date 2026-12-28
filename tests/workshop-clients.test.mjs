@@ -30,7 +30,7 @@ for (const clientId of [hostedClaudeClientId, "https://fixture.test/oauth/client
   });
 }
 
-const products = ["macro", "iron", "freedom", "gumption", "habit", "mood", "shoppin", "wavelength"];
+const products = ["macro", "iron", "freedom", "gumption", "habit", "mood", "shoppin", "wavelength", "drain"];
 const publishableKey = (type, host) => `pk_${type}_${Buffer.from(host + "$").toString("base64")}`;
 
 function configure(live) {
@@ -60,7 +60,7 @@ function configure(live) {
 test("every product's four clients and Claude are listed with their scopes", () => {
   configure(false);
   const clients = targets();
-  assert.equal(clients.size, 33);
+  assert.equal(clients.size, 37);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/macro-openclaw.json"),
     ["nutrition:read", "nutrition:write"]);
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/iron-local.json"),
@@ -68,13 +68,14 @@ test("every product's four clients and Claude are listed with their scopes", () 
   assert.deepEqual(clients.get("https://auth.example.test/oauth/clients/wavelength-local.json"),
     ["wavelength:read"]);
   for (const [client, scopes] of clients) {
-    if (/-(web|widgets)\.json$/.test(client)) assert.ok(scopes.length === 1 && scopes[0].endsWith(":read"), client);
+    if (client.endsWith("/drain-web.json")) assert.deepEqual(scopes, ["drain:read", "drain:repos"]);
+    else if (/-(web|widgets)\.json$/.test(client)) assert.ok(scopes.length === 1 && scopes[0].endsWith(":read"), client);
   }
   for (const name of ["macro-web", "macro-widgets"]) {
     assert.deepEqual(clients.get(`https://auth.example.test/oauth/clients/${name}.json`), ["nutrition:read"]);
   }
   assert.deepEqual([...clients.get(hostedClaudeClientId)].sort(), [
-    "freedom:read", "freedom:write", "gumption:read", "gumption:write", "habit:read", "habit:write",
+    "drain:read", "drain:write", "freedom:read", "freedom:write", "gumption:read", "gumption:write", "habit:read", "habit:write",
     "mood:read", "mood:write", "nutrition:read", "nutrition:write", "shoppin:read", "shoppin:write",
     "wavelength:read", "workouts:read", "workouts:write",
   ]);
@@ -83,7 +84,7 @@ test("every product's four clients and Claude are listed with their scopes", () 
 test("the Production instance is read or changed only when asked for by name", () => {
   configure(true);
   assert.throws(() => targets(), /--production/);
-  assert.equal(targets(true).size, 33);
+  assert.equal(targets(true).size, 37);
   configure(false);
   assert.throws(() => targets(true), /Development/);
 });

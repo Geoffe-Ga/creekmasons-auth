@@ -1,6 +1,6 @@
 # What people read when they approve a goblin
 
-Clerk's consent screen lists each permission by its **Description**. With no description it shows the bare key, such as `nutrition:read`. Claude connects to all eight goblins as one client, so the screen's title says "Claude" and these lines are the only place that names the goblin.
+Clerk's consent screen lists each permission by its **Description**. With no description it shows the bare key, such as `nutrition:read`. Claude connects to all nine goblins as one client, so the screen's title says "Claude" and these lines are the only place that names the goblin.
 
 Descriptions can only be typed in the Clerk Dashboard, by the owner. Choose **Production** first, then **Developer → OAuth applications → Scopes**. On each row open **Actions → Edit**, paste the line below into **Description**, and save. Leave the name and the key alone: Clerk and the goblins match on the key.
 
@@ -93,6 +93,26 @@ Add, edit, archive and permanently delete wishlist items in Shoppin' Goblin. It 
 ```text
 Browse the shared Wavelength catalog in Wavelength Goblin. The catalog holds no personal data.
 ```
+
+### `drain:read`
+
+```text
+See the repos on your App Goblin board, their issue counts and the questions waiting on you.
+```
+
+### `drain:write`
+
+```text
+Send issue counts and waiting questions to App Goblin, for the repos you added to your board and no others.
+```
+
+### `drain:repos`
+
+```text
+Add and remove the repos on your App Goblin board.
+```
+
+Only the dashboard page ever asks for this last one.
 
 ## Pictures
 

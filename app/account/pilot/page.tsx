@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GoblinIcon } from "@/app/goblin-icon";
 import { installPrompt } from "@/lib/install-prompt";
-import { chosenPilot, goblinShortName, hostedClaudeClientId, isInviteOwner, pilotPath, pilotProducts, type pilotConfig, type PilotProduct } from "@/lib/pilot-config";
+import { chosenPilot, goblinShortName, hostedClaudeClientId, isInviteOwner, isOwnersOnly, pilotPath, pilotProducts, type pilotConfig, type PilotProduct } from "@/lib/pilot-config";
 import { loadPilots } from "@/lib/pilot-store";
 import { timeZoneGroups } from "@/lib/time-zones";
 import { OperatorForms, RedeemForm } from "./forms";
@@ -43,7 +43,9 @@ async function Pilot({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth();
   if (!session.userId) return session.redirectToSignIn({ returnBackUrl: pilotPath(goblin) });
   const { userId, sessionClaims } = session;
-  const enabled = loadPilots(sessionClaims.iss, userId);
+  const owner = isInviteOwner(userId, sessionClaims.iss);
+  const enabled = loadPilots(sessionClaims.iss, userId)
+    .filter(({ product, grant }) => grant || owner || !isOwnersOnly(product));
   if (!enabled.length) return <p>Pilot access is unavailable in this environment.</p>;
   const chosen = chosenPilot(goblin, enabled);
 
@@ -72,10 +74,12 @@ async function Pilot({ searchParams }: { searchParams: SearchParams }) {
             <>
               <p>{pilotProducts[chosen.product].summary}</p>
               <RedeemForm product={chosen.product} zones={timeZoneGroups()} />
-              <p>No code yet? <a href={`https://geoffe-gallinger.com/workshop/${chosen.product}-goblin/#pilot`}>Ask for an invite</a></p>
+              {!isOwnersOnly(chosen.product) && (
+                <p>No code yet? <a href={`https://geoffe-gallinger.com/workshop/${chosen.product}-goblin/#pilot`}>Ask for an invite</a></p>
+              )}
             </>
           )}
-          {isInviteOwner(userId, sessionClaims.iss) && (
+          {owner && (
             <details className="more">
               <summary>Manage invites</summary>
               <OperatorForms product={chosen.product} />
