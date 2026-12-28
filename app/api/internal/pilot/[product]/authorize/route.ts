@@ -2,6 +2,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { hostedClaudeClientId, isPilotProduct, pilotConfig, readScopes } from "@/lib/pilot-config";
 import { authorizeProduct, withPilotStore } from "@/lib/pilot-store";
+import { habitAssertion } from "@/lib/workshop-assertion";
 
 function denial(status: number) {
   return Response.json({}, { status, headers: { "Cache-Control": "no-store" } });
@@ -45,17 +46,29 @@ export async function POST(request: Request, context: { params: Promise<{ produc
       return denial(403);
     }
     const now = Math.floor(Date.now() / 1000);
-    const result = withPilotStore(config.path, (db) => authorizeProduct(db, product, {
-      issuer: config.issuer,
-      subject: token.subject,
-      clientId: token.clientId,
-      id: token.id,
-      createdAt: epochSeconds(token.createdAt),
-      expiresAt: epochSeconds(expiration),
-      // The dashboard and the widgets can only look, whatever their token says.
-      scopes: readsOnly ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
-      signsInAfresh: readsOnly,
-    }, now));
+    const result = withPilotStore(config.path, (db) => {
+      const grant = authorizeProduct(db, product, {
+        issuer: config.issuer,
+        subject: token.subject,
+        clientId: token.clientId,
+        id: token.id,
+        createdAt: epochSeconds(token.createdAt),
+        expiresAt: epochSeconds(expiration),
+        // The dashboard and the widgets can only look, whatever their token says.
+        scopes: readsOnly ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
+        signsInAfresh: readsOnly,
+      }, now);
+      if (!grant || product !== "habit") return grant;
+      try {
+        const assertion = habitAssertion(db, { issuer: config.issuer, subject: token.subject }, grant.scopes, now);
+        return { ...grant, assertion };
+      } catch {
+        // Habit Goblin's own list needs no note. The reason stays out of the log,
+        // because an error may quote the key.
+        console.error("A Habit grant was answered without its Workshop note.");
+        return grant;
+      }
+    });
     return result
       ? Response.json(result, { headers: { "Cache-Control": "no-store" } })
       : denial(403);

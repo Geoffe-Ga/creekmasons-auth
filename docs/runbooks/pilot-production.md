@@ -263,6 +263,31 @@ On 2026-12-13 the Development instance had one user, the owner.
 
 Carrying one person's data across is possible in principle (give their new Production account the old account ID before they first connect) but nothing does it and it has never been tried. Do not delete the staging account service or its volume while anyone might want their old data: it is the only record of which ID belonged to whom.
 
+## The note Habit Goblin carries to Adepthood
+
+When a token check for `habit` succeeds, the answer also holds `assertion`: a note, signed by this app, that names the person to Adepthood by their Clerk user ID. It lasts one minute and says exactly what the same answer grants. Adepthood checks it and decides for itself what the person has allowed. No other goblin gets one. The code is `lib/workshop-assertion.ts`.
+
+**It needs no new variable.** `iss` is `WORKSHOP_ACCOUNT_ORIGIN` and `idp` is `PILOT_CLERK_ISSUER`. If a note cannot be signed, Habit still gets its grant, its own list keeps working, and the log says "A Habit grant was answered without its Workshop note."
+
+**Where the key lives.** In the pilot store on the volume (`assertion_keys`, one row), made the first time a note or the key address is asked for. Nobody handles it and no variable holds it. Anyone who can read that file can sign notes, so treat a copy of the volume as a secret.
+
+**Check:** `https://auth.geoffe-gallinger.com/.well-known/workshop-assertion-keys.json` answers 200 without sign-in, with one key that has a `kid` and no `d`. A 404 means that Habit's settings are wrong, and a 503 that the store could not be read. It may be cached for five minutes.
+
+**To rotate the key,** delete it, and the next request makes another. Volumes are not mounted while a pre-deploy command runs, so this has to run in the service itself (written 2026-12-28, tried on a local file and not yet on the service):
+
+1. Set the service's start command to the line below and deploy.
+
+   ```sh
+   node -e 'new (require("node:sqlite").DatabaseSync)(process.env.PILOT_PRODUCTION_STATE_PATH).exec("DELETE FROM assertion_keys")' && npm start
+   ```
+
+2. Check that the key address shows a new `kid`.
+3. Put the start command back to what it was and deploy again, or every restart makes a new key.
+
+The old key stops being published at once, but a cached copy can be believed until it runs out. Notes can be refused for the same few minutes, until Adepthood reads the new key. Goblins' own data and connections are not touched.
+
+**If the volume is lost,** so is the key. A new one is made on the next request and Adepthood picks it up from the same address, with nothing to do by hand. The invitations are the real loss (step 2).
+
 ## Going back
 
 One goblin at a time, and only its three variables:

@@ -160,6 +160,15 @@ test("with no account origin set, the account pages are unavailable and no sessi
   }
 });
 
+test("the note's public key is read without this check", async () => {
+  // Adepthood brings no session, so the proxy must not stand in front of the address.
+  const { config } = await import("../proxy.ts");
+  const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server.js");
+  const runsFor = path => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: `${OWN}${path}` });
+  assert.equal(runsFor("/.well-known/workshop-assertion-keys.json"), false);
+  assert.equal(runsFor("/account/pilot"), true);
+});
+
 test("no test contacted any host but the key double", () => {
   assert.deepEqual(otherHosts, []);
 });
