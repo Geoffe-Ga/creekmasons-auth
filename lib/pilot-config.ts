@@ -46,6 +46,11 @@ export function readScopes(product: PilotProduct): string[] {
   return pilotProducts[product].scopes.filter((scope) => scope.endsWith(":read"));
 }
 
+/** True for a product that has no page about it and no public invites: only its owner is offered it. */
+export function isOwnersOnly(product: PilotProduct) {
+  return product === "drain";
+}
+
 /** The scopes the dashboard page is given: the ones that read, and any that only it has. */
 export function pageScopes(product: PilotProduct): string[] {
   return [...readScopes(product), ...(pages[product]?.scopes ?? [])];

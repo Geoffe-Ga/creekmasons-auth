@@ -100,7 +100,9 @@ Four things, and the order matters because Clerk fetches each client document wh
    2. Set `PILOT_DRAIN_RESOURCE_URL`, `PILOT_DRAIN_CLIENT_ID` and `CREEKMASONS_DRAIN_SERVICE_KEY` on this service **before** the merge. The client script stops at the first product without its settings, so from the merge on it needs them. Until they are set, the account page simply doesn't show the board.
    3. Merge, and check that `https://auth.geoffe-gallinger.com/oauth/clients/drain-web.json` answers 200 with `drain:read drain:repos` and the redirect address `/workshop/app-goblin/dashboard/`.
    4. Add the server address in Clerk (`configure_mcp_server`), then run the client script as above. The log should show all thirty-seven clients `ready`.
-   5. Issue one invitation for the owner. The board belongs to the owner for now.
+   5. Only when `drain-web.json` is `ready`, let the owner issue themselves one invitation, redeem it and sign in on the page. The scopes of a page's first sign-in are its limit for as long as the invitation stands, so signing in before step 4 would leave a page that can never add a repo. The board is offered to the owner alone for now.
+
+   The drain service itself runs beside the goblins in `creekmasons-pilot`, so its `CREEKMASONS_PRIVATE_ORIGIN` is `https://auth.geoffe-gallinger.com`, not the staging copy in that project.
 
    `drain:repos` is the one scope that only a page has: it chooses which repos are on the board. `pageScopes` in `lib/pilot-config.ts` gives it to `drain-web.json` alone, and the token check takes it from every other client, whatever the token says.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
