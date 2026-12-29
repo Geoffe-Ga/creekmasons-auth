@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -36,6 +36,10 @@ const schema = `
     token_digest TEXT NOT NULL UNIQUE,
     consent_mask INTEGER NOT NULL,
     UNIQUE (invite_id, client_id)
+  );
+  CREATE TABLE IF NOT EXISTS assertion_keys (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    private_key TEXT NOT NULL
   );
 `;
 
@@ -192,6 +196,18 @@ export function authorizeProduct(db: DatabaseSync, product: PilotProduct, token:
       (consentMask & current.consent_mask & (1 << index)) !== 0);
     if (scopes.length) return { account_id: grant.account_id, time_zone: grant.time_zone, scopes };
   });
+}
+
+/** The private key that signs Workshop notes, made the first time anything asks for it. */
+export function assertionPrivateKey(db: DatabaseSync) {
+  const stored = db.prepare("SELECT private_key FROM assertion_keys");
+  if (!stored.get()) {
+    const pem = generateKeyPairSync("ec", { namedCurve: "P-256" })
+      .privateKey.export({ type: "pkcs8", format: "pem" });
+    db.prepare("INSERT INTO assertion_keys (id, private_key) VALUES (1, ?) ON CONFLICT DO NOTHING").run(pem);
+  }
+  // Read back, because another first request may have stored its key before this one.
+  return (stored.get() as { private_key: string }).private_key;
 }
 
 export function loadGrant(path: string, product: PilotProduct, issuer: string, subject: string) {
