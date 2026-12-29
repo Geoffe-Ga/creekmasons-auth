@@ -12,7 +12,7 @@ register(`data:text/javascript,${encodeURIComponent(`
   export const resolve = (specifier, context, next) =>
     specifier === "@clerk/nextjs/server" ? { url: clerk, shortCircuit: true } : next(specifier, context);
 `)}`);
-const { pilotConfig, pilotProducts, readScopes } = await import("../lib/pilot-config.ts");
+const { allScopes, hostedClaudeClientId, pageScopes, pilotConfig, pilotProducts, readScopes } = await import("../lib/pilot-config.ts");
 const { issueInvite, redeemInvite, revokeInvite, withPilotStore } = await import("../lib/pilot-store.ts");
 const { POST } = await import("../app/api/internal/pilot/[product]/authorize/route.ts");
 
@@ -40,10 +40,10 @@ const identity = { issuer: `https://${host}`, subject: "user_fixture", verifiedE
 const tokens = {};
 globalThis.fixtureClerk = { idPOAuthAccessToken: { verify: async (value) => tokens[value] } };
 
-function invite(product) {
+function invite(product, subject = identity.subject) {
   return withPilotStore(process.env.PILOT_STATE_PATH, (store) => {
     const { id, code } = issueInvite(store, product, identity.verifiedEmail, key, now - 60);
-    assert.equal(redeemInvite(store, product, identity, code, "UTC", key, now - 60), true);
+    assert.equal(redeemInvite(store, product, { ...identity, subject }, code, "UTC", key, now - 60), true);
     return id;
   });
 }
@@ -66,26 +66,37 @@ async function ask(product, id, clientId, scopes, subject = identity.subject) {
 }
 
 for (const [product, { name, scopes }] of Object.entries(pilotProducts)) {
-  test(`${name} hears only the read scope from its dashboard, whatever the token holds`, async () => {
+  test(`${name} hears only what each client may have, whatever the token holds`, async () => {
     invite(product);
     const { clientId, webClientId } = pilotConfig(product);
+    const everything = allScopes(product);
     // The very first token claims everything, so nothing earlier has narrowed it.
-    assert.deepEqual(await ask(product, `${product}-1`, webClientId, scopes), [200, readScopes(product)]);
-    assert.deepEqual(await ask(product, `${product}-2`, webClientId, scopes), [200, readScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-1`, webClientId, everything), [200, pageScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-2`, webClientId, everything), [200, pageScopes(product)]);
     // A chat that is already connected keeps what it had, before and after a visit.
-    assert.deepEqual(await ask(product, `${product}-chat`, clientId, scopes), [200, scopes]);
-    assert.deepEqual(await ask(product, `${product}-3`, webClientId, scopes), [200, readScopes(product)]);
-    assert.deepEqual(await ask(product, `${product}-chat`, clientId, scopes), [200, scopes]);
+    assert.deepEqual(await ask(product, `${product}-chat`, clientId, everything), [200, scopes]);
+    assert.deepEqual(await ask(product, `${product}-3`, webClientId, everything), [200, pageScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-chat`, clientId, everything), [200, scopes]);
     // The iPhone widgets hear the same as the dashboard, also after they renew.
     const { widgetsClientId } = pilotConfig(product);
-    assert.deepEqual(await ask(product, `${product}-widget-1`, widgetsClientId, scopes), [200, readScopes(product)]);
-    assert.deepEqual(await ask(product, `${product}-widget-2`, widgetsClientId, scopes), [200, readScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-widget-1`, widgetsClientId, everything), [200, readScopes(product)]);
+    assert.deepEqual(await ask(product, `${product}-widget-2`, widgetsClientId, everything), [200, readScopes(product)]);
     // Only those two may bring a second token.
     assert.deepEqual(await ask(product, `${product}-chat-2`, clientId, scopes), [403, undefined]);
     const writes = scopes.filter((scope) => !readScopes(product).includes(scope));
     if (writes.length) assert.deepEqual(await ask(product, `${product}-4`, webClientId, writes), [403, undefined]);
   });
 }
+
+test("no assistant can choose the repos on the drain board, even one that asks for that alone", async () => {
+  const { clientId, localClientId, widgetsClientId, webClientId } = pilotConfig("drain");
+  for (const [index, client] of [clientId, localClientId, widgetsClientId, hostedClaudeClientId].entries()) {
+    const person = `user_chooser${index}`;
+    invite("drain", person);
+    assert.deepEqual(await ask("drain", `repos-${index}`, client, ["drain:repos"], person), [403, undefined]);
+    assert.deepEqual(await ask("drain", `page-${index}`, webClientId, ["drain:repos"], person), [200, ["drain:repos"]]);
+  }
+});
 
 for (const [reader, product, other] of [["webClientId", "mood", "freedom"], ["widgetsClientId", "habit", "gumption"]]) {
   test(`a ${reader} token is worth nothing to another goblin, another person or a revoked invitation`, async () => {

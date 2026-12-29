@@ -93,6 +93,18 @@ Four things, and the order matters because Clerk fetches each client document wh
    4. The log should show all twenty-five clients `ready`. Clear the pre-deploy command.
 
    **Adding the eight widget clients** goes the same way, with `macro-widgets.json` in step 2 and thirty-three clients in step 4. Its redirect address is an app's own scheme, which Clerk's documentation says nothing about, so sign in to one goblin from the app before counting on the rest.
+
+   **Adding App Goblin's drain board** (written 2026-12-28, not yet run). In this order:
+
+   1. The owner adds three scopes on Production: `drain:read`, `drain:write` and `drain:repos`, each with its line from [what people read](../oauth-scope-text.md).
+   2. Set `PILOT_DRAIN_RESOURCE_URL`, `PILOT_DRAIN_CLIENT_ID` and `CREEKMASONS_DRAIN_SERVICE_KEY` on this service **before** the merge. The client script stops at the first product without its settings, so from the merge on it needs them. Until they are set, the account page simply doesn't show the board.
+   3. Merge, and check that `https://auth.geoffe-gallinger.com/oauth/clients/drain-web.json` answers 200 with `drain:read drain:repos` and the redirect address `/workshop/app-goblin/dashboard/`.
+   4. Add the server address in Clerk (`configure_mcp_server`), then run the client script as above. The log should show all thirty-seven clients `ready`.
+   5. Only when `drain-web.json` is `ready`, let the owner issue themselves one invitation, redeem it and sign in on the page. The scopes of a page's first sign-in are its limit for as long as the invitation stands, so signing in before step 4 would leave a page that can never add a repo. The board is offered to the owner alone for now.
+
+   The drain service itself runs beside the goblins in `creekmasons-pilot`, so its `CREEKMASONS_PRIVATE_ORIGIN` is `https://auth.geoffe-gallinger.com`, not the staging copy in that project.
+
+   `drain:repos` is the one scope that only a page has: it chooses which repos are on the board. `pageScopes` in `lib/pilot-config.ts` gives it to `drain-web.json` alone, and the token check takes it from every other client, whatever the token says.
 4. **Only registered clients are let in.** The owner, in the Dashboard.
 
 Until the last switch is on, a client Clerk has never heard of could still be issued a token. This app would refuse it (it accepts five client IDs for each product, counting Claude's and nothing else), so the switch is a second lock and not the only one.

@@ -1,6 +1,6 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { hostedClaudeClientId, isPilotProduct, pilotConfig, readScopes } from "@/lib/pilot-config";
+import { hostedClaudeClientId, isPilotProduct, pageScopes, pilotConfig, pilotProducts, readScopes } from "@/lib/pilot-config";
 import { authorizeProduct, withPilotStore } from "@/lib/pilot-store";
 import { habitAssertion } from "@/lib/workshop-assertion";
 
@@ -45,6 +45,10 @@ export async function POST(request: Request, context: { params: Promise<{ produc
     if (!readsOnly && ![config.clientId, config.localClientId, hostedClaudeClientId].includes(token.clientId)) {
       return denial(403);
     }
+    // What this client may ever have, whatever its token says. The page and the widgets can
+    // only look, except where a page has a scope of its own, which no other client gets.
+    const allowed: readonly string[] = token.clientId === config.webClientId ? pageScopes(product)
+      : readsOnly ? readScopes(product) : pilotProducts[product].scopes;
     const now = Math.floor(Date.now() / 1000);
     const result = withPilotStore(config.path, (db) => {
       const grant = authorizeProduct(db, product, {
@@ -54,8 +58,7 @@ export async function POST(request: Request, context: { params: Promise<{ produc
         id: token.id,
         createdAt: epochSeconds(token.createdAt),
         expiresAt: epochSeconds(expiration),
-        // The dashboard and the widgets can only look, whatever their token says.
-        scopes: readsOnly ? token.scopes.filter((scope) => readScopes(product).includes(scope)) : token.scopes,
+        scopes: token.scopes.filter((scope) => allowed.includes(scope)),
         signsInAfresh: readsOnly,
       }, now);
       if (!grant || product !== "habit") return grant;
